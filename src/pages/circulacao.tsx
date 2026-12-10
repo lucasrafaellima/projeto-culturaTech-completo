@@ -57,9 +57,61 @@ import {
   normalizar,
   somenteDigitos,
 } from "@/lib/utils"
+import { useTutorialDaTela, type PassoTutorial } from "@/components/tutorial"
 import type { Emprestimo, Multa } from "@/lib/types"
 
 type Aba = "emprestimos" | "multas" | "reservas" | "danos"
+
+// Passos do tutorial, na ordem da tela. O último explica a lista da aba escolhida.
+function passosDoTutorial(aba: Aba): PassoTutorial[] {
+  const lista: Record<Aba, Omit<PassoTutorial, "alvo">> = {
+    emprestimos: {
+      titulo: "Empréstimos",
+      texto: `Os empréstimos em andamento, dos que vencem primeiro aos que vencem depois, com a obra, o tombamento, o sócio-leitor, as datas e a situação. Clique no título para ver o registro completo. "Devolver" registra a devolução e calcula a multa de atraso; "Renovar" estende o prazo por mais ${PRAZO_EMPRESTIMO_DIAS} dias (até ${MAX_RENOVACOES} vezes e só sem atraso); o calendário corrige a data prevista e o "x" cancela um empréstimo registrado por engano. Marque "Mostrar devolvidos e cancelados" para ver também os encerrados.`,
+    },
+    multas: {
+      titulo: "Multas",
+      texto:
+        "As multas por atraso e por dano, com as que aguardam julgamento primeiro. \"Julgar justificativa\" defere (abona a multa) ou indefere (mantém a dívida) o pedido do sócio-leitor, com um parecer. \"Registrar justificativa\" anota um pedido feito no balcão, e \"Registrar pagamento\" quita a multa.",
+    },
+    reservas: {
+      titulo: "Reservas",
+      texto:
+        "As reservas feitas pelos sócios-leitores, com a data em que expiram. Quando o sócio vier buscar o livro, use \"Registrar retirada\": o empréstimo é criado e a reserva, marcada como retirada. \"Cancelar\" libera o exemplar.",
+    },
+    danos: {
+      titulo: "Ocorrências de dano",
+      texto:
+        "Os danos registrados na devolução, com o relatório, as imagens e o valor da multa. Para registrar um dano, use \"Devolver\" na aba Empréstimos e marque que o exemplar foi devolvido danificado.",
+    },
+  }
+  return [
+    {
+      alvo: "indicadores",
+      titulo: "Resumo da circulação",
+      texto:
+        "Quantos empréstimos estão em andamento, quantas devoluções estão atrasadas, o total das multas em aberto e quantas justificativas de multa esperam o seu julgamento.",
+    },
+    {
+      alvo: "abas",
+      titulo: "Abas",
+      texto:
+        "Alterne entre Empréstimos, Multas, Reservas e Danos. O número ao lado da aba mostra o que pede atenção: empréstimos em andamento, justificativas a julgar e reservas aguardando retirada.",
+    },
+    {
+      alvo: "busca",
+      titulo: "Buscar",
+      texto:
+        "Filtra a aba aberta pelo nome do sócio-leitor, pelo título da obra ou pelo código de tombamento do exemplar.",
+    },
+    {
+      alvo: "novo-emprestimo",
+      titulo: "Novo empréstimo",
+      texto: `Busque o sócio-leitor pelo nome ou CPF e o exemplar pelo título ou tombamento. O sistema confere se o sócio está ativo, sem pendências e com menos de ${MAX_EXEMPLARES_SIMULTANEOS} livros (somando empréstimos e reservas), e mostra a data de devolução antes de confirmar.`,
+    },
+    { alvo: "lista", ...lista[aba] },
+  ]
+}
 
 export function CirculacaoPage() {
   const store = useStore()
@@ -76,6 +128,9 @@ export function CirculacaoPage() {
   const [julgando, setJulgando] = useState<{ m: Multa; parecer: string } | null>(null)
   const [justificandoBalcao, setJustificandoBalcao] = useState<{ m: Multa; texto: string } | null>(null)
   const [detalhe, setDetalhe] = useState<Emprestimo | null>(null)
+
+  // tutorial aberto pelo "?" da barra do topo (acompanha a aba escolhida)
+  useTutorialDaTela(passosDoTutorial(aba))
 
   const ativos = emprestimos.filter((e) => e.status === "ativo")
   const atrasados = ativos.filter((e) => diasAtraso(e.dataPrevista, hoje) > 0)
@@ -114,7 +169,7 @@ export function CirculacaoPage() {
 
   return (
     <div className="space-y-5">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div data-tutorial="indicadores" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Indicador icone={<ArrowLeftRight className="h-5 w-5" />} rotulo="Empréstimos em andamento" valor={ativos.length} />
         <Indicador icone={<Clock className="h-5 w-5" />} rotulo="Devoluções atrasadas" valor={atrasados.length} alerta={atrasados.length > 0} />
         <Indicador
@@ -126,18 +181,20 @@ export function CirculacaoPage() {
       </div>
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <Abas<Aba>
-          abas={[
-            { id: "emprestimos", rotulo: "Empréstimos", contador: ativos.length },
-            { id: "multas", rotulo: "Multas", contador: emAnalise.length },
-            { id: "reservas", rotulo: "Reservas", contador: reservasAtivas.length },
-            { id: "danos", rotulo: "Danos" },
-          ]}
-          ativa={aba}
-          onChange={setAba}
-        />
+        <div data-tutorial="abas">
+          <Abas<Aba>
+            abas={[
+              { id: "emprestimos", rotulo: "Empréstimos", contador: ativos.length },
+              { id: "multas", rotulo: "Multas", contador: emAnalise.length },
+              { id: "reservas", rotulo: "Reservas", contador: reservasAtivas.length },
+              { id: "danos", rotulo: "Danos" },
+            ]}
+            ativa={aba}
+            onChange={setAba}
+          />
+        </div>
         <div className="flex gap-2">
-          <div className="relative flex-1 lg:w-72">
+          <div data-tutorial="busca" className="relative flex-1 lg:w-72">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               className="pl-9"
@@ -147,14 +204,14 @@ export function CirculacaoPage() {
               onChange={(e) => setBusca(e.target.value)}
             />
           </div>
-          <Button onClick={() => setNovo(true)}>
+          <Button data-tutorial="novo-emprestimo" onClick={() => setNovo(true)}>
             <BookUp className="h-4 w-4" /> Novo empréstimo
           </Button>
         </div>
       </div>
 
       {aba === "emprestimos" && (
-        <Card>
+        <Card data-tutorial="lista">
           <CardHeader
             titulo="Empréstimos"
             descricao={`Prazo de ${PRAZO_EMPRESTIMO_DIAS} dias corridos, até ${MAX_RENOVACOES} renovações. Multa de ${formatCurrency(MULTA_POR_DIA)} por dia de atraso.`}
@@ -281,7 +338,7 @@ export function CirculacaoPage() {
       )}
 
       {aba === "multas" && (
-        <Card>
+        <Card data-tutorial="lista">
           <CardHeader
             titulo="Multas"
             descricao="Justificativas enviadas pelos sócios-leitores podem ser deferidas (multa abonada) ou indeferidas (dívida mantida)."
@@ -330,7 +387,7 @@ export function CirculacaoPage() {
       )}
 
       {aba === "reservas" && (
-        <Card>
+        <Card data-tutorial="lista">
           <CardHeader
             titulo="Reservas"
             descricao="Ao registrar o empréstimo do exemplar reservado para o mesmo sócio-leitor, a reserva é marcada como retirada."
@@ -370,7 +427,7 @@ export function CirculacaoPage() {
       )}
 
       {aba === "danos" && (
-        <Card>
+        <Card data-tutorial="lista">
           <CardHeader
             titulo="Ocorrências de dano"
             descricao="Relatórios e imagens comprobatórias registrados na devolução."

@@ -44,7 +44,38 @@ import {
   normalizar,
   somenteDigitos,
 } from "@/lib/utils"
+import { useTutorialDaTela, type PassoTutorial } from "@/components/tutorial"
 import type { SocioLeitor } from "@/lib/types"
+
+// Passos do tutorial, na ordem da tela
+const PASSOS_TUTORIAL: PassoTutorial[] = [
+  {
+    alvo: "total",
+    titulo: "Sócios-leitores cadastrados",
+    texto: "Quantas pessoas têm cadastro na biblioteca, sem contar os cadastros que tiveram os dados pessoais eliminados.",
+  },
+  {
+    alvo: "novo-socio",
+    titulo: "Novo sócio-leitor",
+    texto: `Cadastra uma pessoa a partir dos ${IDADE_MINIMA_SOCIO} anos: foto 3x4, nome, CPF, data de nascimento, contato, endereço e a senha inicial. O sócio entra no sistema com o CPF e essa senha. Marque o consentimento da LGPD quando o titular autorizar o uso dos dados.`,
+  },
+  {
+    alvo: "busca",
+    titulo: "Buscar sócio-leitor",
+    texto: "Encontre o sócio pelo nome, pelo e-mail ou por parte do CPF (a partir de 3 números).",
+  },
+  {
+    alvo: "filtro",
+    titulo: "Filtrar por situação",
+    texto:
+      "\"Regulares\" estão em dia; \"Bloqueados\" têm devolução atrasada ou multa em aberto e não podem pegar livros nem reservar; \"Inativos\" tiveram o cadastro desativado.",
+  },
+  {
+    alvo: "lista",
+    titulo: "Lista de sócios-leitores",
+    texto: `Cada linha mostra o sócio, o CPF mascarado, quantos livros estão com ele (até ${MAX_EXEMPLARES_SIMULTANEOS}), os débitos e a situação. "Histórico" (ou o nome) abre a ficha completa, com reservas, multas e histórico de leitura; lá também dá para redefinir a senha, inativar ou reativar e eliminar os dados pessoais a pedido do titular (LGPD). O lápis edita o cadastro.`,
+  },
+]
 
 const formVazio = (): DadosSocio => ({
   nome: "",
@@ -72,6 +103,9 @@ export function SociosPage({ socioInicial }: { socioInicial: string | null }) {
   const [anonimizando, setAnonimizando] = useState<SocioLeitor | null>(null)
 
   useEffect(() => setDetalheId(socioInicial), [socioInicial])
+
+  // tutorial aberto pelo "?" da barra do topo
+  useTutorialDaTela(PASSOS_TUTORIAL)
 
   const lista = useMemo(() => {
     const t = normalizar(busca)
@@ -109,14 +143,16 @@ export function SociosPage({ socioInicial }: { socioInicial: string | null }) {
   return (
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-muted-foreground">{socios.filter((s) => !s.anonimizado).length} sócios-leitores cadastrados</p>
-        <Button onClick={() => setEditando({ form: formVazio() })}>
+        <p data-tutorial="total" className="w-fit text-sm text-muted-foreground">
+          {socios.filter((s) => !s.anonimizado).length} sócios-leitores cadastrados
+        </p>
+        <Button data-tutorial="novo-socio" onClick={() => setEditando({ form: formVazio() })}>
           <UserPlus className="h-4 w-4" /> Novo sócio-leitor
         </Button>
       </div>
 
       <Card className="grid gap-3 p-4 md:grid-cols-[1fr_auto]">
-        <div className="relative">
+        <div data-tutorial="busca" className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             className="pl-9"
@@ -126,7 +162,7 @@ export function SociosPage({ socioInicial }: { socioInicial: string | null }) {
             onChange={(e) => setBusca(e.target.value)}
           />
         </div>
-        <div className="flex gap-1 rounded-lg border border-border bg-muted/50 p-1">
+        <div data-tutorial="filtro" className="flex gap-1 rounded-lg border border-border bg-muted/50 p-1">
           {(["todos", "regular", "bloqueado", "inativo"] as const).map((f) => (
             <button
               key={f}
@@ -139,7 +175,7 @@ export function SociosPage({ socioInicial }: { socioInicial: string | null }) {
         </div>
       </Card>
 
-      <Card>
+      <Card data-tutorial="lista">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-sm">
             <thead>

@@ -1,6 +1,6 @@
 # CulturaTech — Front-end
 
-Front-end do **Portal Cultural de Arapiraca** (Biblioteca Municipal Prof. Pedro de França Reis), construído a partir do
+O **Portal Cultural de Arapiraca** (Biblioteca Municipal Prof. Pedro de França Reis), construído a partir do
 *Documento de Requisitos v3.2* e das *Histórias de Usuário* (US01–US27), seguindo o modelo visual e a arquitetura do
 protótipo `Atividades_IFAL/Cultura-tech/cultura-tech-portal-cultural`.
 
@@ -65,7 +65,8 @@ src/
 │   ├── status-badge.tsx    # máscara de status (RN30)
 │   ├── arquivos.tsx        # imagens, visualizador de PDF, seletor de imagens
 │   ├── historico.tsx       # histórico de leitura e badges
-│   └── multas.tsx          # linha do tempo de justificativas/pareceres
+│   ├── multas.tsx          # linha do tempo de justificativas/pareceres
+│   └── tutorial.tsx        # tutorial guiado: "?" da barra do topo; cada tela registra os passos (useTutorialDaTela)
 ├── lib/
 │   ├── types.ts            # modelo de domínio
 │   ├── constants.ts        # constantes das regras e rótulos em PT-BR
@@ -91,39 +92,40 @@ seja contornada.
 
 | História | Onde está | Regras aplicadas |
 |---|---|---|
-| **US01** Cadastrar e manter livros | Acervo → Nova obra / Editar / Excluir | RF01, RN15, RN16, RN18, RN19, RN20; ISBN com dígito verificador, ISBN único |
+| **US01** Cadastrar e manter livros | Acervo → Nova obra / Editar / Excluir; ícone **?** da barra do topo abre o tutorial guiado da tela | RF01, RN15, RN16, RN18, RN19, RN20; ISBN com dígito verificador, ISBN único |
 | **US02** Gerenciar exemplares | Acervo → Adicionar exemplares | RF16, RN16, RN20 (UUID), tombamento único |
 | **US03** Controlar status do exemplar | Acervo → Status | RN12 (7 status), RN30 (máscara para não-admin) |
 | **US04** Desbastamento | Acervo → Aptos a desbaste / Relatórios | RN24 (relatório obrigatório), RN31 (só ocioso/danificado) |
-| **US05** Migrar via CSV | Importação CSV | RN21, RNF03 (pré-visualização, erros por linha, nada é gravado se houver erro) |
-| **US06** Cadastrar sócio-leitor | Sócios-leitores → Novo | RF02 (todos os campos + foto 3x4), RN29, RNF12, RNF06 (consentimento, CPF mascarado, eliminação de dados) |
+| **US05** Migrar via CSV | Importação CSV; ícone **?** da barra do topo abre o tutorial guiado da tela | RN21, RNF03 (pré-visualização, erros por linha, nada é gravado se houver erro) |
+| **US06** Cadastrar sócio-leitor | Sócios-leitores → Novo; ícone **?** da barra do topo abre o tutorial guiado da tela | RF02 (todos os campos + foto 3x4), RN29, RNF12, RNF06 (consentimento, CPF mascarado, eliminação de dados) |
 | **US07** Histórico de qualquer sócio | Sócios-leitores → Histórico | RF04, RN23 |
-| **US08** Registrar empréstimo | Circulação → Novo empréstimo | RN01, RN04, RN06, RN08, RN14, RN27 |
+| **US08** Registrar empréstimo | Circulação → Novo empréstimo; ícone **?** da barra do topo abre o tutorial guiado da tela | RN01, RN04, RN06, RN08, RN14, RN27 |
 | **US09** Renovar empréstimo | Circulação → Renovar | RN02 (+14 dias), RN17 (máx. 3); não aparece para devolvidos/cancelados |
 | **US10** Datas de saída e devolução | Circulação → registro do empréstimo | RF07, RN02 |
 | **US11** Multa automática | Devolução + multa corrente exibida enquanto o livro não volta | RN03 (R$ 1,00/dia por exemplar), RN08 |
 | **US12** Justificar e julgar abono | Minha Área → Justificar / Circulação → Multas → Julgar | RN07 (deferir abona, indeferir mantém; parecer e histórico registrados) |
 | **US13** Registrar dano | Circulação → Devolver → danificado / aba Danos | RF15 (relatório + imagens), RN13, RN12 (status “Danificado”), RNF12 |
-| **US14** Notificação de prazo | Minha Área (sócio) / Notificações (administrador) | RF05 (lembrete 3 dias antes, vencimento e atraso, entregues no sistema, sem e-mail; um aviso por prazo) |
+| **US14** Notificação de prazo | Minha Área (sócio) / Notificações (administrador); ícone **?** da barra do topo abre o tutorial guiado da tela | RF05 (lembrete 3 dias antes, vencimento e atraso, entregues no sistema, sem e-mail; um aviso por prazo) |
 | **US15** Alerta de pendências no login | Janela exibida após o login | RN11 |
-| **US16** Consulta pública | Consulta Pública (OPAC) | RF06, RN22 (seções A–Z), RN30, RNF07 (índice em memória), RNF11 |
+| **US16** Consulta pública | Consulta Pública (OPAC); ícone **?** da barra do topo abre o tutorial guiado da tela | RF06, RN22 (seções A–Z), RN30, RNF07 (índice em memória), RNF11 |
 | **US17** Anexar digitalizações | Repositório Digital → Anexar | RF08 (vínculo com obra ou pasta), RNF13 (compressão) |
-| **US18** Visualizar PDFs | Repositório Digital → Visualizar / link na ficha da obra | RF17, RN04 (obra rara lida online) |
-| **US19** Agendar mesa | Mesas de Estudo | RF10, RN05, RN06, RN09, RN10 |
+| **US18** Visualizar PDFs | Repositório Digital → Visualizar / link na ficha da obra; ícone **?** da barra do topo abre o tutorial guiado da tela | RF17, RN04 (obra rara lida online) |
+| **US19** Agendar mesa | Mesas de Estudo; ícone **?** da barra do topo abre o tutorial guiado da tela | RF10, RN05, RN06, RN09, RN10 |
 | **US20** Fila de espera | Mesas de Estudo → Entrar na fila / Desistir | RF11 (posição visível, contemplação automática, reordenação) |
 | **US21** Publicar no mural | Mural → Publicar / Editar / Excluir | RF12, RNF12, RNF13 |
-| **US22** Mural sem login | Mural Cultural | RF12, RNF11 |
-| **US23** Cadastrar instituições | Parcerias e Doações → Novo cadastro | RF13 (nome, CNPJ, endereço, contato) |
+| **US22** Mural sem login | Mural Cultural; ícone **?** da barra do topo abre o tutorial guiado da tela | RF12, RNF11 |
+| **US23** Cadastrar instituições | Parcerias e Doações → Novo cadastro; ícone **?** da barra do topo abre o tutorial guiado da tela | RF13 (nome, CNPJ, endereço, contato) |
 | **US24** Doação / aquisição | Parcerias e Doações → Registrar doação / aquisição; receptor e data também na obra, em Acervo | RN25, RN26, histórico por receptor |
-| **US25** Meu histórico | Minha Área → Meu histórico de leitura | RF04, RN23 |
+| **US25** Meu histórico | Minha Área → Meu histórico de leitura; ícone **?** da barra do topo abre o tutorial guiado da tela | RF04, RN23 |
 | **US26** Meus reservados | Minha Área / Consulta → Reservar | RF14, RN28 |
 | **US27** Login por perfil | Entrar / menu por perfil | RNF02, RNF01 |
 | **US28** (W) | Substituída pela US29 | — |
 | **US29** Espaço Kids | Mesas de Estudo → aba Espaço Kids / Criar conta e Sócios-leitores (data de nascimento) | Criança de até 11 anos sem cadastro (nome, CPF e nascimento), vinculada ao responsável; conta própria só a partir dos 12 anos, mas responsável no Espaço Kids só a partir dos 18; fila própria, encerrada quando o uso é confirmado |
-| **US30** Confirmar uso do espaço | Acompanhamento de Mesas (administrador) / Mesas de Estudo → Confirmar uso | Lista do turno com sócio-leitor, mesa, criança (Espaço Kids) e situação; uso confirmado fica “em uso” até o fim do turno; sem confirmação em até 15 minutos do início do turno (ou do agendamento, se feito depois), “não compareceu” e a vaga vai para o primeiro da fila que não tenha agendamento no dia, que sai da fila; sem fila, a vaga fica livre; movimentações do turno mostram as mudanças de situação e as transferências |
+| **US30** Confirmar uso do espaço | Acompanhamento de Mesas (administrador) / Mesas de Estudo → Confirmar uso; ícone **?** da barra do topo abre o tutorial guiado da tela | Lista do turno com sócio-leitor, mesa, criança (Espaço Kids) e situação; uso confirmado fica “em uso” até o fim do turno; sem confirmação em até 15 minutos do início do turno (ou do agendamento, se feito depois), “não compareceu” e a vaga vai para o primeiro da fila que não tenha agendamento no dia, que sai da fila; sem fila, a vaga fica livre; movimentações do turno mostram as mudanças de situação e as transferências |
 
-Além das histórias: backups automáticos diários com restauração (RNF05), textos em português com acentuação (RNF04) e
-layout responsivo com menu recolhível (RNF11).
+Além das histórias: backups automáticos diários com restauração (RNF05), textos em português com acentuação (RNF04),
+layout responsivo com menu recolhível (RNF11) e um tutorial guiado em todas as telas, exceto Entrar e Criar conta (ícone
+**?** da barra do topo).
 
 ## Decisões tomadas onde os documentos não definem
 

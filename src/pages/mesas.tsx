@@ -26,12 +26,67 @@ import {
   validarResponsavelKids,
 } from "@/lib/regras"
 import { navegar } from "@/lib/navigation"
+import { useTutorialDaTela, type PassoTutorial } from "@/components/tutorial"
 import { addDays, cn, formatCpf, formatDate, formatHora, idade, mascararCpf, primeiroNome } from "@/lib/utils"
 import type { Agendamento, CriancaKids, EspacoMesa, Turno } from "@/lib/types"
 
 const TURNOS: Turno[] = ["manha", "tarde", "noite"]
 
 const criancaVazia = (): CriancaKids => ({ nome: "", cpf: "", dataNascimento: "" })
+
+// Passos do tutorial, na ordem da tela. Os que não estão visíveis (ex.: dados da criança
+// fora do Espaço Kids) são pulados pelo próprio tutorial.
+function passosDoTutorial(ehAdmin: boolean, kids: boolean): PassoTutorial[] {
+  const turnos = TURNOS.map((t) => `${labelTurno[t].toLowerCase()} (${horarioTurno[t]})`).join(", ")
+  return [
+    {
+      alvo: "espacos",
+      titulo: "Escolha o espaço",
+      texto: `"${labelEspaco.estudo}" são as mesas para estudar e ler na biblioteca. O "${labelEspaco.kids}" tem mesas para crianças de até ${IDADE_MAXIMA_KIDS} anos, agendadas por um responsável. A tela inteira muda conforme o espaço escolhido.`,
+    },
+    {
+      alvo: "data",
+      titulo: "Data",
+      texto: "Escolha o dia do agendamento, de hoje até 30 dias à frente. A grade de turnos logo abaixo mostra as mesas daquele dia.",
+    },
+    {
+      alvo: "regras",
+      titulo: ehAdmin ? "Sócio-leitor" : "Regras do agendamento",
+      texto: ehAdmin
+        ? `Escolha para quem é o agendamento.${kids ? ` No ${labelEspaco.kids}, só sócios com ${IDADE_MINIMA_RESPONSAVEL_KIDS} anos ou mais podem ser responsáveis; os demais aparecem desabilitados.` : ""}`
+        : kids
+          ? `Cada criança pode usar 1 turno por dia. Só quem tem ${IDADE_MINIMA_RESPONSAVEL_KIDS} anos ou mais pode ser responsável e agendar o ${labelEspaco.kids}.`
+          : "Cada sócio-leitor pode agendar 1 turno por dia. Se todas as mesas estiverem ocupadas, dá para entrar na fila de espera.",
+    },
+    {
+      alvo: "tolerancia",
+      titulo: "Confirmação de uso",
+      texto: `Ao chegar, ${ehAdmin ? "o sócio-leitor (ou a criança) confirma" : "confirme"} o uso no balcão. Sem confirmação em até ${TOLERANCIA_USO_MINUTOS} minutos do início do turno, a mesa é liberada para o primeiro da fila de espera.`,
+    },
+    {
+      alvo: "crianca",
+      titulo: "Dados da criança",
+      texto: `Informe o nome completo, o CPF e a data de nascimento da criança, que precisa ter até ${IDADE_MAXIMA_KIDS} anos. Ela não tem cadastro próprio: fica vinculada ${ehAdmin ? "ao sócio-leitor responsável" : "a você, como responsável"}. Esses dados só aparecem para o responsável e para a administração.`,
+    },
+    {
+      alvo: "turno",
+      titulo: "Turnos e mesas",
+      texto: `Cada cartão é um turno: ${turnos}. O selo mostra quantas mesas estão livres, "Lotado" ou "Encerrado" (turno que já passou). Clique em "Agendar" ao lado de uma mesa livre para reservá-la. ${ehAdmin ? "Nas mesas ocupadas aparece quem agendou" : "Nas ocupadas aparece \"Ocupada\" (ou o seu nome, quando a mesa é sua)"}, e o sinal verde indica que o uso já foi confirmado. Com o turno lotado, aparece o botão "Entrar na fila de espera".`,
+    },
+    {
+      alvo: "agendamentos",
+      titulo: ehAdmin ? "Agendamentos do dia" : "Meus agendamentos",
+      texto: ehAdmin
+        ? "Lista os agendamentos da data escolhida. Use \"Confirmar uso\" quando a pessoa chegar, \"Não compareceu\" quando a tolerância terminar sem confirmação e \"Cancelar\" para liberar a mesa. \"Acompanhar por turno\" abre o acompanhamento completo."
+        : "Lista os seus próximos agendamentos, com o prazo para confirmar o uso no dia. Use \"Cancelar\" se não puder ir: a mesa é liberada e repassada ao primeiro da fila de espera.",
+    },
+    {
+      alvo: "filas",
+      titulo: ehAdmin ? "Fila de espera do dia" : "Minhas posições na fila",
+      texto: `Mostra ${ehAdmin ? "quem está na fila de espera na data escolhida" : "em que posição você está em cada fila de espera"}. Quando uma mesa é liberada, o primeiro da fila é contemplado automaticamente e o agendamento aparece em "${ehAdmin ? "Agendamentos" : "Meus agendamentos"}". Use "Desistir" para sair da fila.`,
+    },
+  ]
+}
 
 export function MesasPage() {
   const store = useStore()
@@ -69,6 +124,9 @@ export function MesasPage() {
   // US29: o sócio-leitor com menos de 18 anos não pode ser responsável no Espaço Kids
   const recusaResponsavel = kids && !ehAdmin && socioLogado ? validarResponsavelKids(socioLogado, data) : null
   const mesasEspaco = mesasDoEspaco(store, espaco)
+
+  // tutorial aberto pelo "?" da barra do topo (acompanha o espaço escolhido)
+  useTutorialDaTela(passosDoTutorial(ehAdmin, kids))
 
   // A grade reflete a data e o espaço escolhidos
   const grade = useMemo(
@@ -137,81 +195,87 @@ export function MesasPage() {
 
   return (
     <div className="space-y-5">
-      <Abas
-        abas={[
-          { id: "estudo", rotulo: labelEspaco.estudo },
-          { id: "kids", rotulo: labelEspaco.kids },
-        ]}
-        ativa={espaco}
-        onChange={(id) => {
-          setEspaco(id)
-          setOfertaFila(null)
-          setErroCrianca(null)
-        }}
-      />
+      <div data-tutorial="espacos">
+        <Abas
+          abas={[
+            { id: "estudo", rotulo: labelEspaco.estudo },
+            { id: "kids", rotulo: labelEspaco.kids },
+          ]}
+          ativa={espaco}
+          onChange={(id) => {
+            setEspaco(id)
+            setOfertaFila(null)
+            setErroCrianca(null)
+          }}
+        />
+      </div>
 
       <Card className="p-5">
         <div className="grid gap-3 md:grid-cols-[auto_1fr] md:items-end">
-          <Campo rotulo="Data">
-            {(id) => (
-              <Input
-                id={id}
-                type="date"
-                min={hoje}
-                max={addDays(hoje, 30)}
-                value={data}
-                onChange={(e) => setData(e.target.value || hoje)}
-                className="md:w-48"
-              />
-            )}
-          </Campo>
-          {ehAdmin ? (
-            <Campo rotulo={kids ? "Sócio-leitor responsável" : "Agendar para o sócio-leitor"}>
+          <div data-tutorial="data">
+            <Campo rotulo="Data">
               {(id) => (
-                <Select id={id} value={socioSel} onChange={(e) => setSocioSel(e.target.value)}>
-                  <option value="">Selecione...</option>
-                  {socios
-                    .filter((s) => s.ativo)
-                    .map((s) => {
-                      // US29: no Espaço Kids, só responsáveis de 18 anos ou mais
-                      const recusado = kids && !!validarResponsavelKids(s, data)
-                      return (
-                        <option key={s.id} value={s.id} disabled={recusado}>
-                          {s.nome}
-                          {recusado &&
-                            (s.dataNascimento
-                              ? ` (menor de ${IDADE_MINIMA_RESPONSAVEL_KIDS} anos)`
-                              : " (sem data de nascimento)")}
-                        </option>
-                      )
-                    })}
-                </Select>
+                <Input
+                  id={id}
+                  type="date"
+                  min={hoje}
+                  max={addDays(hoje, 30)}
+                  value={data}
+                  onChange={(e) => setData(e.target.value || hoje)}
+                  className="md:w-48"
+                />
               )}
             </Campo>
-          ) : kids ? (
-            recusaResponsavel ? (
-              <Aviso tipo="alerta">{recusaResponsavel}</Aviso>
+          </div>
+          <div data-tutorial="regras">
+            {ehAdmin ? (
+              <Campo rotulo={kids ? "Sócio-leitor responsável" : "Agendar para o sócio-leitor"}>
+                {(id) => (
+                  <Select id={id} value={socioSel} onChange={(e) => setSocioSel(e.target.value)}>
+                    <option value="">Selecione...</option>
+                    {socios
+                      .filter((s) => s.ativo)
+                      .map((s) => {
+                        // US29: no Espaço Kids, só responsáveis de 18 anos ou mais
+                        const recusado = kids && !!validarResponsavelKids(s, data)
+                        return (
+                          <option key={s.id} value={s.id} disabled={recusado}>
+                            {s.nome}
+                            {recusado &&
+                              (s.dataNascimento
+                                ? ` (menor de ${IDADE_MINIMA_RESPONSAVEL_KIDS} anos)`
+                                : " (sem data de nascimento)")}
+                          </option>
+                        )
+                      })}
+                  </Select>
+                )}
+              </Campo>
+            ) : kids ? (
+              recusaResponsavel ? (
+                <Aviso tipo="alerta">{recusaResponsavel}</Aviso>
+              ) : (
+                <p className="text-sm text-muted-foreground text-pretty">
+                  Agende uma mesa do Espaço Kids para uma criança de até {IDADE_MAXIMA_KIDS} anos sob a sua responsabilidade.
+                  Cada criança pode usar <strong>1 turno por dia</strong>.
+                </p>
+              )
             ) : (
               <p className="text-sm text-muted-foreground text-pretty">
-                Agende uma mesa do Espaço Kids para uma criança de até {IDADE_MAXIMA_KIDS} anos sob a sua responsabilidade.
-                Cada criança pode usar <strong>1 turno por dia</strong>.
+                Escolha a data e o turno. Cada sócio-leitor pode agendar <strong>1 turno por dia</strong>. Se todas as
+                mesas estiverem ocupadas, você pode entrar na fila de espera.
               </p>
-            )
-          ) : (
-            <p className="text-sm text-muted-foreground text-pretty">
-              Escolha a data e o turno. Cada sócio-leitor pode agendar <strong>1 turno por dia</strong>. Se todas as
-              mesas estiverem ocupadas, você pode entrar na fila de espera.
-            </p>
-          )}
+            )}
+          </div>
         </div>
-        <p className="mt-3 text-xs text-muted-foreground text-pretty">
+        <p data-tutorial="tolerancia" className="mt-3 text-xs text-muted-foreground text-pretty">
           O uso é confirmado no balcão. Sem confirmação em até {TOLERANCIA_USO_MINUTOS} minutos do início do turno, a vaga é
           liberada para a fila de espera.
         </p>
       </Card>
 
       {kids && !recusaResponsavel && (
-        <Card>
+        <Card data-tutorial="crianca">
           <CardHeader
             titulo="Dados da criança"
             descricao={`A criança não tem cadastro: ela fica vinculada ${ehAdmin ? "ao sócio-leitor responsável" : "a você como responsável"}.`}
@@ -270,11 +334,16 @@ export function MesasPage() {
 
       {/* Grade da data escolhida */}
       <div className="grid gap-4 md:grid-cols-3">
-        {grade.map(({ turno, encerrado, ocupacao, fila: filaTurno }) => {
+        {grade.map(({ turno, encerrado, ocupacao, fila: filaTurno }, i) => {
           const livres = mesasEspaco.length - ocupacao.length
           const minhaPosicao = filaTurno.findIndex((f) => f.socioId === socioId)
           return (
-            <Card key={turno} className={cn("flex flex-col", encerrado && "opacity-60")}>
+            // o tutorial explica o primeiro turno da grade
+            <Card
+              key={turno}
+              data-tutorial={i === 0 ? "turno" : undefined}
+              className={cn("flex flex-col", encerrado && "opacity-60")}
+            >
               <div className="flex items-center justify-between gap-2 border-b border-border p-4">
                 <div className="flex items-center gap-2">
                   <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
@@ -350,7 +419,7 @@ export function MesasPage() {
       )}
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <Card>
+        <Card data-tutorial="agendamentos">
           <CardHeader
             titulo={ehAdmin ? `Agendamentos de ${formatDate(data)}` : "Meus agendamentos"}
             descricao={ehAdmin ? "Confirme o uso quando o sócio-leitor (ou a criança) chegar ao espaço." : undefined}
@@ -444,7 +513,7 @@ export function MesasPage() {
           </div>
         </Card>
 
-        <Card>
+        <Card data-tutorial="filas">
           <CardHeader
             titulo={ehAdmin ? `Fila de espera de ${formatDate(data)}` : "Minhas posições na fila"}
             descricao="Quando uma mesa é liberada, o primeiro da fila é contemplado automaticamente."

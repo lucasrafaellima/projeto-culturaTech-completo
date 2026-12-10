@@ -19,9 +19,48 @@ import {
 } from "@/components/ui"
 import { MAX_DOACOES_PESSOA_FISICA, labelMovimentacao, labelReceptor, labelStatus } from "@/lib/constants"
 import { formatCnpj, formatCpf, formatDate } from "@/lib/utils"
+import { useTutorialDaTela, type PassoTutorial } from "@/components/tutorial"
 import type { Instituicao, TipoMovimentacao } from "@/lib/types"
 
 const receptorVazio = (): DadosReceptor => ({ tipo: "instituicao", nome: "", documento: "", endereco: "", contato: "" })
+
+// Passos do tutorial, na ordem da tela
+const PASSOS_TUTORIAL: PassoTutorial[] = [
+  {
+    alvo: "apresentacao",
+    titulo: "Parcerias e doações",
+    texto:
+      "Aqui ficam as instituições e pessoas com quem a biblioteca troca livros. Toda doação ou aquisição precisa estar ligada a um desses cadastros, para que se saiba de onde veio e para onde foi cada exemplar.",
+  },
+  {
+    alvo: "novo-cadastro",
+    titulo: "Novo cadastro",
+    texto: `Cadastra uma instituição (com CNPJ) ou uma pessoa física (com CPF), com nome, endereço e contato. Uma pessoa física pode receber no máximo ${MAX_DOACOES_PESSOA_FISICA} livro em doação.`,
+  },
+  {
+    alvo: "aquisicao",
+    titulo: "Registrar aquisição",
+    texto:
+      "Registra a entrada de livros no acervo: escolha a origem (doador ou fornecedor), a obra e informe os códigos de tombamento dos novos exemplares, um por linha.",
+  },
+  {
+    alvo: "doacao",
+    titulo: "Registrar doação",
+    texto:
+      "Registra a saída de livros do acervo para um cadastro: escolha o receptor, a obra e marque os exemplares doados. Só exemplares disponíveis ou ociosos podem ser doados.",
+  },
+  {
+    alvo: "cadastros",
+    titulo: "Instituições e pessoas cadastradas",
+    texto:
+      "Cada linha mostra o nome, o tipo, o documento, o endereço e o contato, e quantos livros o cadastro recebeu ou doou. \"Histórico\" lista as movimentações e permite uma nova doação; o lápis edita e a lixeira exclui (só cadastros sem movimentações).",
+  },
+  {
+    alvo: "movimentacoes",
+    titulo: "Histórico de doações e aquisições",
+    texto: "Todas as movimentações, com a data, o tipo, a obra, os tombamentos dos exemplares e a instituição ou pessoa envolvida.",
+  },
+]
 
 export function ParceriasPage() {
   const store = useStore()
@@ -39,6 +78,9 @@ export function ParceriasPage() {
     observacao: string
   } | null>(null)
   const [historicoDe, setHistoricoDe] = useState<Instituicao | null>(null)
+
+  // tutorial aberto pelo "?" da barra do topo
+  useTutorialDaTela(PASSOS_TUTORIAL)
 
   const doadosPara = (id: string) =>
     movimentacoes.filter((m) => m.tipo === "doacao" && m.receptorId === id).reduce((a, m) => a + m.tombamentos.length, 0)
@@ -69,24 +111,24 @@ export function ParceriasPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <p className="max-w-2xl text-sm text-muted-foreground text-pretty">
-          Cadastro de instituições e pessoas físicas. Toda doação ou aquisição precisa estar vinculada a um cadastro
-, garantindo a rastreabilidade da origem e do destino das obras.
+        <p data-tutorial="apresentacao" className="max-w-2xl text-sm text-muted-foreground text-pretty">
+          Cadastro de instituições e pessoas físicas. Toda doação ou aquisição precisa estar vinculada a um cadastro,
+          garantindo a rastreabilidade da origem e do destino das obras.
         </p>
         <div className="flex flex-wrap gap-2">
-          <Button variante="outline" onClick={() => setEditando({ form: receptorVazio() })}>
+          <Button data-tutorial="novo-cadastro" variante="outline" onClick={() => setEditando({ form: receptorVazio() })}>
             <Plus className="h-4 w-4" /> Novo cadastro
           </Button>
-          <Button variante="outline" onClick={() => iniciarMov("aquisicao")}>
+          <Button data-tutorial="aquisicao" variante="outline" onClick={() => iniciarMov("aquisicao")}>
             <PackagePlus className="h-4 w-4" /> Registrar aquisição
           </Button>
-          <Button onClick={() => iniciarMov("doacao")}>
+          <Button data-tutorial="doacao" onClick={() => iniciarMov("doacao")}>
             <Gift className="h-4 w-4" /> Registrar doação
           </Button>
         </div>
       </div>
 
-      <Card>
+      <Card data-tutorial="cadastros">
         <CardHeader titulo="Instituições e pessoas cadastradas" icone={<Handshake className="h-5 w-5" />} />
         <div className="overflow-x-auto">
           <table className="w-full min-w-[820px] text-sm">
@@ -169,7 +211,7 @@ export function ParceriasPage() {
         </div>
       </Card>
 
-      <Card>
+      <Card data-tutorial="movimentacoes">
         <CardHeader
           titulo="Histórico de doações e aquisições"
           descricao="Receptor, data e exemplares de cada movimentação."

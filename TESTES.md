@@ -63,16 +63,26 @@ o turno da manhã está aberto, para que rodem a qualquer hora.
 2. Recusa em outros status → A:acervo "desbaste de exemplar disponível: 409 (RN31)"
 3. Recusa sem justificativa → A:acervo "relatório curto: 400 (RN24)"
 
+> Além dos critérios: o ícone **?** na barra fixa do topo abre o tutorial do acervo, que acompanha a aba aberta → N
+> "tutorial do acervo explica as abas, a nova obra, os status, a busca e a obra do catálogo", "tutorial do acervo na aba
+> de desbaste explica os exemplares aptos".
+
 ### 6. Importação CSV
 1. Só CSV → V "RN21 somente CSV"
 2. Linhas corrompidas não são gravadas → V "RNF03 linhas corrompidas apontadas por número"; A:acervo "lote com erro não grava nada (tudo ou nada)"
 3. Importação válida fica disponível → V "modelo de obras é válido"; A:acervo (importação)
+
+> Além dos critérios: o ícone **?** na barra fixa do topo abre o tutorial da importação → N "tutorial da importação
+> explica o tipo, o arquivo e o modelo (sem pré-visualização antes do arquivo)".
 
 ### 7. Cadastrar sócio-leitor
 1. Dados pessoais, foto, endereço e nascimento → A:circulacao "cadastrar sócio pelo admin: 201"; A:login "cadastro válido retorna 201 com token"
 2. Foto só WEBP, JPG ou PNG → A:repositorio "formato não suportado: 400", "sócio cadastrado com foto"
 3. Só o administrador gerencia sócios → N "sócio não acessa gestão de sócios (RN29)"
 4. LGPD → A:login "sem consentimento LGPD retorna 400"; A:circulacao "sócio anonimizado não entra"
+
+> Além dos critérios: o ícone **?** na barra fixa do topo abre o tutorial dos sócios-leitores → N "tutorial dos sócios
+> explica o cadastro, a busca, o filtro por situação e a ficha".
 
 ### 8. Histórico de qualquer sócio
 1. Empréstimos passados e em andamento → A:circulacao "US8: admin vê os empréstimos passados e em andamento do sócio, com as datas"
@@ -82,6 +92,10 @@ o turno da manhã está aberto, para que rodem a qualquer hora.
 2. Recusa único, raro ou cordel → A:circulacao "RN04: cordel não pode ser emprestado"; N "consulta local (RN04)"
 3. Exemplar já emprestado → A:circulacao "RN14: exemplar já emprestado é recusado"
 4. Bloqueio por multa ou atraso → A:circulacao "RN08: sócia com atraso e multa é bloqueada"
+
+> Além dos critérios: o ícone **?** na barra fixa do topo abre o tutorial da circulação, que acompanha a aba aberta → N
+> "tutorial da circulação explica o resumo, as abas, a busca, o novo empréstimo e a lista de empréstimos", "tutorial da
+> circulação acompanha a aba aberta (Multas)".
 
 ### 10. Renovar empréstimo
 1. Mais 14 dias → A:circulacao "renovação N: +14 dias"
@@ -114,6 +128,9 @@ o turno da manhã está aberto, para que rodem a qualquer hora.
 > Divergência: o critério da planilha fala em e-mail, mas a equipe decidiu que o aviso fica dentro do sistema (Minha
 > Área). A planilha precisa ser atualizada.
 
+> Além dos critérios: o ícone **?** na barra fixa do topo abre o tutorial das notificações → N "tutorial das
+> notificações explica a rotina, o resumo, a execução manual e a lista de avisos".
+
 ### 16. Alerta de pendências no login
 1. Com pendência, alerta → N "RN11 alerta de pendências ao entrar"; A:login "sócio com multa/atraso vem com pendencias = true"
 2. Sem pendência, nenhum alerta → N "RN11 sócio sem atraso nem multa entra sem alerta de pendências"
@@ -125,6 +142,10 @@ o turno da manhã está aberto, para que rodem a qualquer hora.
 4. Filtro por seção A–Z → N "filtro por seção (RN22)"
 5. Celular e tablet → C
 
+> Além dos critérios: o ícone **?** na barra fixa do topo abre o tutorial da consulta → N "'?' abre o tutorial da
+> consulta pública", "tutorial da consulta explica a busca, os filtros, o cartão da obra e os detalhes", "tutorial da
+> consulta orienta o visitante a entrar para reservar".
+
 ### 18. Anexar digitalizações
 1. PDF vinculado à obra ou pasta → A:repositorio "PDF comprimido vinculado à pasta: 201", "RF08: obra inexistente: 404"
 2. Compressão → A:repositorio "upload de PDF comprimido (gzip, RNF13): 201"
@@ -135,11 +156,22 @@ o turno da manhã está aberto, para que rodem a qualquer hora.
 2. Obra rara lida digitalmente → N "obra rara: aviso de somente consulta digital (US18)"
 3. Tempo de resposta reduzido → A:repositorio "PDF guardado em gzip chega descomprimido (Content-Encoding)" (o arquivo trafega comprimido)
 
+> Além dos critérios: o ícone **?** na barra fixa do topo abre o tutorial do repositório digital → N "'?' abre o tutorial
+> do repositório digital", "tutorial do repositório explica a busca, o filtro, as pastas e os arquivos", "tutorial do
+> visitante pula os botões de nova pasta e anexar (só do administrador)", "tutorial do administrador explica nova pasta e
+> anexar arquivo no repositório", "tela sem tutorial não mostra o '?' na barra do topo".
+
 ### 20. Agendar mesa por turno
 1. Agendamento registrado → A:mesas "agendar mesa escolhida: 201"; T (agendamento pela tela)
 2. Espaço ocupado → A:mesas "mesa ocupada: 409 (RN09)"
 3. Segundo turno no dia → A:mesas "segundo turno no dia: 409 (RN05)"
 4. Quem não é sócio → A:mesas "POST /agendamentos sem token: 401"
+
+> Além dos critérios: o ícone **?** na barra fixa do topo abre o tutorial das mesas, que acompanha o espaço escolhido →
+> N "'?' abre o tutorial das mesas de estudo", "tutorial das mesas explica a data, as regras, a confirmação, os turnos,
+> os agendamentos e a fila", "tutorial das mesas de estudo não mostra os dados da criança", "tutorial do Espaço Kids
+> explica os dados da criança e a regra de 1 turno por dia", "tutorial das mesas do administrador explica a escolha do
+> sócio, a confirmação de uso e a fila do dia".
 
 ### 21. Fila de espera
 1. Entrada com posição visível → A:mesas "entrar na fila: posição 1", "sócio se reconhece na fila"
@@ -155,9 +187,19 @@ o turno da manhã está aberto, para que rodem a qualquer hora.
 1. Visitante vê as notícias → A:mural "GET /mural sem login"; N "visitante vê o mural (RF12)"
 2. Celular → C
 
+> Além dos critérios: o ícone **?** na barra fixa do topo abre o tutorial do mural, que destaca cada parte da tela e
+> explica o que ela faz → N "barra do topo tem o ícone de ajuda (?) no mural", "'?' abre o tutorial do mural no primeiro
+> passo", "último passo aponta o '?' da barra do topo", "tutorial do visitante pula o botão de publicar (só do
+> administrador)", "tutorial explica a busca, o filtro, as publicações e os destaques", "tutorial do administrador
+> explica o botão de publicar", "balão do tutorial fica dentro da tela no celular", "'Concluir' fecha o tutorial", "Esc
+> fecha o tutorial".
+
 ### 24. Instituições parceiras
 1. Nome, CNPJ, endereço e contato → A:parcerias "cadastrar instituição com máscara: 201", "CNPJ inválido: 400"; T "cadastrar instituição pela tela"
 2. Quem não é administrador → A:parcerias "POST /instituicoes de sócio: 403"
+
+> Além dos critérios: o ícone **?** na barra fixa do topo abre o tutorial das parcerias → N "tutorial das parcerias
+> explica os cadastros, a aquisição, a doação e o histórico".
 
 ### 25. Doação ou aquisição
 1. Receptor não cadastrado → A:parcerias "doação sem receptor cadastrado: 409 (RN25)", "aquisição sem origem cadastrada: 409 (RN25)"
@@ -167,6 +209,10 @@ o turno da manhã está aberto, para que rodem a qualquer hora.
 ### 26. Meu histórico de leitura
 1. Empréstimos passados e ativos → N "Minha Área com situação e histórico (RF04)"; A:circulacao "sócio vê a própria situação em /eu/circulacao"
 2. Histórico de outro usuário → A:circulacao "sócio não consulta a situação de outro: 403"
+
+> Além dos critérios: o ícone **?** na barra fixa do topo abre o tutorial da Minha Área → N "'?' abre o tutorial da
+> Minha Área", "tutorial da Minha Área explica as pendências, os empréstimos, as reservas, as multas, os agendamentos, os
+> avisos e o histórico".
 
 ### 27. Meus livros reservados
 1. Só as próprias reservas → A:circulacao "sócio reserva a obra: 201", "outro sócio não cancela a reserva: 403"
@@ -203,6 +249,13 @@ menu recolhível → C. Também conferir **manualmente** num celular de verdade.
 5. Sem fila, a vaga fica livre → A:mesas "US31 c5: sem fila, a vaga liberada fica disponível para novo agendamento"; N "Sem fila de espera: a Mesa 3 está livre"
 6. Contemplado recebe a vaga e sai da fila → A:mesas "US31 c6: a vaga vai ao próximo, em nome dele, e ele sai da fila"
 7. Quem não é administrador → A:mesas "sócio não confirma uso: 403"; N "US30 sócio-leitor sem as ações de confirmar uso e registrar não comparecimento"
+
+> Além dos critérios: o ícone **?** na barra fixa do topo abre o tutorial do acompanhamento de mesas → N "'?' abre o
+> tutorial do acompanhamento de mesas", "tutorial do acompanhamento explica os filtros, a tolerância, o resumo, os
+> agendamentos, a fila e as movimentações".
+
+> Fora das histórias: a tela de Backups (RNF05) também tem tutorial → N "tutorial dos backups explica a geração, o
+> download, a importação, a lista e a demonstração".
 
 ## Conferências manuais
 

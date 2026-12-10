@@ -30,11 +30,75 @@ import {
 } from "@/components/ui"
 import { SituacaoEmprestimo, TabelaHistorico, BadgeReserva } from "@/components/historico"
 import { BadgeMulta, HistoricoMulta, descricaoMulta } from "@/components/multas"
-import { MAX_EXEMPLARES_SIMULTANEOS, MAX_RENOVACOES, MIN_JUSTIFICATIVA, labelTurno, horarioTurno } from "@/lib/constants"
+import {
+  DIAS_LEMBRETE,
+  MAX_EXEMPLARES_SIMULTANEOS,
+  MAX_RENOVACOES,
+  MIN_JUSTIFICATIVA,
+  MULTA_POR_DIA,
+  PRAZO_EMPRESTIMO_DIAS,
+  PRAZO_RESERVA_DIAS,
+  labelTurno,
+  horarioTurno,
+} from "@/lib/constants"
 import { navegar } from "@/lib/navigation"
 import { formatCurrency, formatDate, formatDateTime, primeiroNome } from "@/lib/utils"
 import { multaCorrente } from "@/lib/regras"
+import { useTutorialDaTela, type PassoTutorial } from "@/components/tutorial"
 import type { Multa } from "@/lib/types"
+
+// Passos do tutorial, na ordem da tela. Os que não estão visíveis (ex.: o quadro de
+// pendências de quem está em dia) são pulados pelo próprio tutorial.
+const PASSOS_TUTORIAL: PassoTutorial[] = [
+  {
+    alvo: "boas-vindas",
+    titulo: "Boas-vindas à Minha Área",
+    texto:
+      "Aqui você acompanha tudo o que é seu na biblioteca: empréstimos, reservas, multas, agendamentos de mesa, avisos de prazo e o histórico de leitura. Só você e a administração veem esses dados.",
+  },
+  {
+    alvo: "pendencias",
+    titulo: "Pendências",
+    texto:
+      "Aparece quando há devolução em atraso ou multa em aberto. Enquanto houver pendência, novos empréstimos e reservas ficam bloqueados. Devolva os livros e regularize as multas no balcão para liberar.",
+  },
+  {
+    alvo: "indicadores",
+    titulo: "Resumo",
+    texto: `Quantos livros estão com você (até ${MAX_EXEMPLARES_SIMULTANEOS} ao mesmo tempo), quantas reservas aguardam retirada, o valor das multas em aberto e a sua situação: "Regular" ou "Bloqueado".`,
+  },
+  {
+    alvo: "emprestimos",
+    titulo: "Meus empréstimos em andamento",
+    texto: `Os livros que estão com você, com a data de retirada, a data para devolver e quantas renovações já foram feitas. O prazo é de ${PRAZO_EMPRESTIMO_DIAS} dias, renovável até ${MAX_RENOVACOES} vezes no balcão. Cada dia de atraso gera multa de ${formatCurrency(MULTA_POR_DIA)} por livro.`,
+  },
+  {
+    alvo: "reservas",
+    titulo: "Meus livros reservados",
+    texto: `A reserva fica guardada no balcão por ${PRAZO_RESERVA_DIAS} dias; depois disso, expira. Use "Cancelar" se não for mais buscar o livro. O botão "Reservar no catálogo" abre a Consulta Pública para reservar outra obra.`,
+  },
+  {
+    alvo: "multas",
+    titulo: "Minhas multas",
+    texto: `Cada multa mostra o valor, o motivo e a situação. Se achar que ela não é justa, use "Justificar e pedir abono" e explique o motivo (pelo menos ${MIN_JUSTIFICATIVA} caracteres): a administração avalia e pode abonar ou manter a multa. As respostas aparecem logo abaixo da multa.`,
+  },
+  {
+    alvo: "agendamentos",
+    titulo: "Próximos agendamentos de mesa",
+    texto:
+      "As mesas de estudo (e do Espaço Kids) que você agendou, com a data e o turno. \"Veio da fila\" indica uma vaga que você ganhou pela fila de espera. O botão \"Agendar\" abre as Mesas de Estudo.",
+  },
+  {
+    alvo: "avisos",
+    titulo: "Avisos de prazo",
+    texto: `Os avisos mais recentes sobre os seus empréstimos: lembrete a partir de ${DIAS_LEMBRETE} dias antes do vencimento, aviso no dia do vencimento e aviso de atraso.`,
+  },
+  {
+    alvo: "historico",
+    titulo: "Meu histórico de leitura",
+    texto: "Todos os livros que você já pegou emprestado, inclusive os que ainda estão com você, com as datas e a situação de cada empréstimo.",
+  },
+]
 
 export function MinhaAreaPage() {
   const {
@@ -54,6 +118,9 @@ export function MinhaAreaPage() {
   const executar = useAcao()
   const [justificando, setJustificando] = useState<Multa | null>(null)
   const [texto, setTexto] = useState("")
+
+  // tutorial aberto pelo "?" da barra do topo
+  useTutorialDaTela(PASSOS_TUTORIAL)
 
   if (!socioLogado) return null
   const socio = socioLogado
@@ -84,7 +151,7 @@ export function MinhaAreaPage() {
 
   return (
     <div className="space-y-5">
-      <div>
+      <div data-tutorial="boas-vindas" className="w-fit">
         <h2 className="font-serif text-2xl font-semibold">Olá, {primeiroNome(socio.nome)}!</h2>
         <p className="text-sm text-muted-foreground">Acompanhe seus empréstimos, reservas e pendências.</p>
       </div>
@@ -98,7 +165,7 @@ export function MinhaAreaPage() {
 
       {/* Pendências (RN11) */}
       {bloqueado && (
-        <div className="flex items-start gap-3 rounded-xl border border-danger/40 bg-danger/10 p-4">
+        <div data-tutorial="pendencias" className="flex items-start gap-3 rounded-xl border border-danger/40 bg-danger/10 p-4">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-danger" />
           <div className="text-sm">
             <p className="font-semibold text-danger">Você possui pendências</p>
@@ -116,7 +183,7 @@ export function MinhaAreaPage() {
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div data-tutorial="indicadores" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Indicador icone={<BookMarked className="h-5 w-5" />} rotulo="Empréstimos ativos" valor={`${ativos.length} / ${MAX_EXEMPLARES_SIMULTANEOS}`} />
         <Indicador icone={<BookmarkX className="h-5 w-5" />} rotulo="Reservas aguardando" valor={reservasAtivas.length} />
         <Indicador
@@ -134,7 +201,7 @@ export function MinhaAreaPage() {
       </div>
 
       {/* Empréstimos em andamento */}
-      <Card>
+      <Card data-tutorial="emprestimos">
         <CardHeader
           titulo="Meus empréstimos em andamento"
           descricao={`Prazo de 14 dias, renovável até ${MAX_RENOVACOES} vezes no balcão de atendimento.`}
@@ -164,7 +231,7 @@ export function MinhaAreaPage() {
       </Card>
 
       {/* Reservas (RF14) */}
-      <Card>
+      <Card data-tutorial="reservas">
         <CardHeader
           titulo="Meus livros reservados"
           descricao="A reserva fica guardada no balcão por 3 dias."
@@ -201,7 +268,7 @@ export function MinhaAreaPage() {
 
       <div className="grid gap-5 lg:grid-cols-2">
         {/* Multas (RN07) */}
-        <Card>
+        <Card data-tutorial="multas">
           <CardHeader
             titulo="Minhas multas"
             descricao="Você pode enviar uma justificativa para pedir o abono de uma multa."
@@ -244,7 +311,7 @@ export function MinhaAreaPage() {
 
         <div className="space-y-5">
           {/* Agendamentos */}
-          <Card>
+          <Card data-tutorial="agendamentos">
             <CardHeader
               titulo="Próximos agendamentos de mesa"
               icone={<CalendarClock className="h-5 w-5" />}
@@ -276,7 +343,7 @@ export function MinhaAreaPage() {
           </Card>
 
           {/* Avisos de prazo no sistema (RF05) */}
-          <Card>
+          <Card data-tutorial="avisos">
             <CardHeader titulo="Avisos de prazo" icone={<Mail className="h-5 w-5" />} />
             <div className="divide-y divide-border">
               {meusAvisos.length === 0 && <Vazio>Nenhum aviso recente.</Vazio>}
@@ -293,7 +360,7 @@ export function MinhaAreaPage() {
       </div>
 
       {/* Histórico de leitura (RF04) */}
-      <Card>
+      <Card data-tutorial="historico">
         <CardHeader
           titulo="Meu histórico de leitura"
           descricao="Empréstimos passados e em andamento."

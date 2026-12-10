@@ -132,6 +132,44 @@ await js("document.querySelector('[aria-label=Fechar]')?.click()")
 await cdp("Input.dispatchMouseEvent", { type: "mouseMoved", x: 1300, y: 880 })
 await espera(300)
 
+// Tutorial das telas (ícone ? na barra fixa do topo)
+const BOTAO_AJUDA = JSON.stringify('header [aria-label="Como usar esta tela"]')
+const passoTutorial = () => js(`document.querySelector('[role=dialog] h2')?.innerText ?? ''`)
+const balaoTutorial = () => js(`document.querySelector('[role=dialog]')?.innerText ?? ''`)
+// abre o tutorial da tela pelo "?" do topo e percorre todos os passos; devolve os títulos
+// (o texto de todos os balões fica em textoTutorial)
+let textoTutorial = ""
+const percorrerTutorial = async () => {
+  await js(`document.querySelector(${BOTAO_AJUDA}).click()`)
+  await espera(700)
+  const titulos = [await passoTutorial()]
+  textoTutorial = await balaoTutorial()
+  while (await clicar("Próximo")) {
+    await espera(600)
+    titulos.push(await passoTutorial())
+    textoTutorial += "\n" + (await balaoTutorial())
+  }
+  return titulos
+}
+ok(await js(`!!document.querySelector(${BOTAO_AJUDA})`), "barra do topo tem o ícone de ajuda (?) no mural")
+const titulosMural = await percorrerTutorial()
+ok(titulosMural[0] === "Boas-vindas ao Mural Cultural", "'?' abre o tutorial do mural no primeiro passo")
+ok(titulosMural.at(-1) === "Rever o tutorial", "último passo aponta o '?' da barra do topo")
+ok(!titulosMural.includes("Publicar no mural"), "tutorial do visitante pula o botão de publicar (só do administrador)")
+ok(
+  ["Buscar no mural", "Filtrar por tipo", "Publicações", "Destaques do acervo"].every((p) => titulosMural.includes(p)),
+  "tutorial explica a busca, o filtro, as publicações e os destaques",
+)
+await foto("01c-mural-tutorial")
+await clicar("Concluir")
+await espera(400)
+ok(!(await js("!!document.querySelector('[role=dialog]')")), "'Concluir' fecha o tutorial")
+await js(`document.querySelector(${BOTAO_AJUDA}).click()`)
+await espera(500)
+await cdp("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 })
+await espera(300)
+ok(!(await js("!!document.querySelector('[role=dialog]')")), "Esc fecha o tutorial")
+
 // Criar conta (cadastro de usuário)
 await ir("#/entrar")
 ok(await clicar("Criar conta"), "tela de login oferece 'Criar conta'")
@@ -210,6 +248,43 @@ ok(!(await texto()).includes("O Quinze"), "US16 busca só por título não acha 
 await digitar('select[aria-label="Buscar em"]', "todos")
 await digitar('input[aria-label="Termo de busca"]', "")
 
+// Tutorial da consulta pública
+await espera(300)
+const titulosConsulta = await percorrerTutorial()
+ok(titulosConsulta[0] === "Buscar no acervo", "'?' abre o tutorial da consulta pública")
+ok(
+  ["Onde buscar", "Filtrar por categoria", "Filtrar por seção", "Só com exemplar disponível", "Cartão da obra", "Ver detalhes"].every(
+    (p) => titulosConsulta.includes(p),
+  ),
+  "tutorial da consulta explica a busca, os filtros, o cartão da obra e os detalhes",
+)
+ok(textoTutorial.includes("entre como sócio-leitor"), "tutorial da consulta orienta o visitante a entrar para reservar")
+await foto("02b-consulta-tutorial")
+await clicar("Concluir")
+await espera(300)
+
+// Tutorial do repositório digital
+await ir("#/repositorio")
+await espera(300)
+const titulosRepositorio = await percorrerTutorial()
+ok(titulosRepositorio[0] === "Boas-vindas ao Repositório Digital", "'?' abre o tutorial do repositório digital")
+ok(
+  ["Buscar no repositório", "Filtrar arquivos", "Pastas de recortes", "Cartão do arquivo", "Visualizar"].every((p) =>
+    titulosRepositorio.includes(p),
+  ),
+  "tutorial do repositório explica a busca, o filtro, as pastas e os arquivos",
+)
+ok(
+  !titulosRepositorio.includes("Nova pasta") && !titulosRepositorio.includes("Anexar arquivo"),
+  "tutorial do visitante pula os botões de nova pasta e anexar (só do administrador)",
+)
+await foto("03b-repositorio-tutorial")
+await clicar("Concluir")
+await espera(300)
+
+await ir("#/entrar")
+ok(!(await js(`!!document.querySelector(${BOTAO_AJUDA})`)), "tela sem tutorial não mostra o '?' na barra do topo")
+
 await ir("#/consulta/l6")
 await espera(400)
 t = await texto()
@@ -247,6 +322,19 @@ t = await texto()
 ok(t.includes("Bloqueado") && t.includes("Meu histórico de leitura"), "Minha Área com situação e histórico (RF04)")
 await foto("06-minha-area")
 
+// Tutorial da Minha Área (sócio com pendências: o quadro de pendências entra no tutorial)
+const titulosMinhaArea = await percorrerTutorial()
+ok(titulosMinhaArea[0] === "Boas-vindas à Minha Área", "'?' abre o tutorial da Minha Área")
+ok(
+  ["Pendências", "Resumo", "Meus empréstimos em andamento", "Meus livros reservados", "Minhas multas", "Próximos agendamentos de mesa", "Avisos de prazo", "Meu histórico de leitura"].every(
+    (p) => titulosMinhaArea.includes(p),
+  ) && textoTutorial.includes("Justificar e pedir abono"),
+  "tutorial da Minha Área explica as pendências, os empréstimos, as reservas, as multas, os agendamentos, os avisos e o histórico",
+)
+await foto("06b-minha-area-tutorial")
+await clicar("Concluir")
+await espera(300)
+
 await ir("#/socios")
 t = await texto()
 ok(!t.includes("Novo sócio-leitor"), "sócio não acessa gestão de sócios (RN29)")
@@ -264,6 +352,20 @@ t = await texto()
 ok(t.includes("Manhã") && t.includes("Tarde") && t.includes("Noite"), "grade de mesas por turno (RN10)")
 await foto("07-mesas")
 
+// Tutorial das mesas de estudo (sócio-leitor)
+const titulosMesas = await percorrerTutorial()
+ok(titulosMesas[0] === "Escolha o espaço", "'?' abre o tutorial das mesas de estudo")
+ok(
+  ["Data", "Regras do agendamento", "Confirmação de uso", "Turnos e mesas", "Meus agendamentos", "Minhas posições na fila"].every(
+    (p) => titulosMesas.includes(p),
+  ),
+  "tutorial das mesas explica a data, as regras, a confirmação, os turnos, os agendamentos e a fila",
+)
+ok(!titulosMesas.includes("Dados da criança"), "tutorial das mesas de estudo não mostra os dados da criança")
+await foto("07b-mesas-tutorial")
+await clicar("Concluir")
+await espera(300)
+
 // Espaço Kids (US29): agendamento para uma criança sem cadastro, ligada à sócia
 await clicar("Espaço Kids")
 await espera(300)
@@ -271,6 +373,13 @@ await preencher("Data", dataISO(2))
 await espera(300)
 t = await texto()
 ok(t.includes("Dados da criança") && t.includes("Mesa Kids 1"), "aba Espaço Kids com as mesas Kids e os dados da criança")
+const titulosKids = await percorrerTutorial()
+ok(
+  titulosKids.includes("Dados da criança") && textoTutorial.includes("1 turno por dia"),
+  "tutorial do Espaço Kids explica os dados da criança e a regra de 1 turno por dia",
+)
+await clicar("Concluir")
+await espera(300)
 const agendarKids = () =>
   js(`(() => { const b = [...document.querySelectorAll('button')].find(x => x.innerText.trim() === 'Agendar'); b?.click(); return !!b })()`)
 await agendarKids()
@@ -309,6 +418,17 @@ await espera(800)
 t = await texto()
 ok(t.includes("Circulação") && t.includes("Empréstimos em andamento"), "admin entra na Circulação")
 await foto("08-circulacao")
+
+// Tutorial da circulação (aba Empréstimos)
+const titulosCirc = await percorrerTutorial()
+ok(
+  ["Resumo da circulação", "Abas", "Buscar", "Novo empréstimo", "Empréstimos"].every((p) => titulosCirc.includes(p)) &&
+    textoTutorial.includes("Renovar"),
+  "tutorial da circulação explica o resumo, as abas, a busca, o novo empréstimo e a lista de empréstimos",
+)
+await foto("08b-circulacao-tutorial")
+await clicar("Concluir")
+await espera(300)
 
 // RN08: Maria Joana bloqueada (sócio localizado pela busca por nome ou CPF, T05)
 const escolherSocio = async (busca, nome) => {
@@ -374,10 +494,34 @@ await clicar("Deferir (abonar multa)")
 await espera(300)
 ok((await toast()).includes("abonada"), "RN07 multa abonada com justificativa registrada")
 await foto("10-multas")
+const titulosMultas = await percorrerTutorial()
+ok(
+  titulosMultas.includes("Multas") && !titulosMultas.includes("Empréstimos") && textoTutorial.includes("Registrar pagamento"),
+  "tutorial da circulação acompanha a aba aberta (Multas)",
+)
+await clicar("Concluir")
+await espera(300)
 
 // Acervo: desbaste de exemplar disponível deve ser recusado; ocioso aceito
 await ir("#/acervo")
+const titulosAcervo = await percorrerTutorial()
+ok(
+  ["Abas do acervo", "Nova obra", "Exemplares por status", "Buscar e filtrar", "Totais", "Obra do catálogo"].every((p) =>
+    titulosAcervo.includes(p),
+  ) && !titulosAcervo.includes("Exemplares aptos a desbaste"),
+  "tutorial do acervo explica as abas, a nova obra, os status, a busca e a obra do catálogo",
+)
+await foto("10b-acervo-tutorial")
+await clicar("Concluir")
+await espera(300)
 await clicar("Aptos a desbaste")
+await espera(300)
+const titulosDesbaste = await percorrerTutorial()
+ok(
+  titulosDesbaste.includes("Exemplares aptos a desbaste") && !titulosDesbaste.includes("Obra do catálogo"),
+  "tutorial do acervo na aba de desbaste explica os exemplares aptos",
+)
+await clicar("Concluir")
 await espera(300)
 t = await js("document.querySelector('main').innerText") // sem os avisos (toasts) ainda na tela
 ok(t.includes("BMA-1008") && t.includes("BMA-1014") && !t.includes("BMA-1001"), "RN31 somente ociosos/danificados aparecem para desbaste")
@@ -398,6 +542,15 @@ await js("document.querySelector('[aria-label=Fechar]')?.click()")
 
 // Parcerias: RN26
 await ir("#/parcerias")
+const titulosParcerias = await percorrerTutorial()
+ok(
+  ["Parcerias e doações", "Novo cadastro", "Registrar aquisição", "Registrar doação", "Instituições e pessoas cadastradas", "Histórico de doações e aquisições"].every(
+    (p) => titulosParcerias.includes(p),
+  ),
+  "tutorial das parcerias explica os cadastros, a aquisição, a doação e o histórico",
+)
+await clicar("Concluir")
+await espera(300)
 await clicar("Registrar doação")
 await espera(300)
 await digitar("[role=dialog] select", "inst3")
@@ -412,9 +565,25 @@ await ir("#/notificacoes")
 t = await texto()
 ok(t.includes("Avisos de prazo") && t.includes("Vence hoje") && !t.includes("sem e-mail"), "RF05 avisos de prazo registrados no sistema")
 await foto("13-notificacoes")
+const titulosNotif = await percorrerTutorial()
+ok(
+  ["Como os avisos funcionam", "Resumo dos avisos", "Executar rotina agora", "Avisos de prazo"].every((p) => titulosNotif.includes(p)),
+  "tutorial das notificações explica a rotina, o resumo, a execução manual e a lista de avisos",
+)
+await clicar("Concluir")
+await espera(300)
 
 // Sócios
 await ir("#/socios")
+const titulosSocios = await percorrerTutorial()
+ok(
+  ["Sócios-leitores cadastrados", "Novo sócio-leitor", "Buscar sócio-leitor", "Filtrar por situação", "Lista de sócios-leitores"].every(
+    (p) => titulosSocios.includes(p),
+  ) && textoTutorial.includes("LGPD"),
+  "tutorial dos sócios explica o cadastro, a busca, o filtro por situação e a ficha",
+)
+await clicar("Concluir")
+await espera(300)
 await clicar("Novo sócio-leitor")
 await espera(300)
 await foto("14-cadastro-socio")
@@ -425,9 +594,26 @@ await js("document.querySelector('[aria-label=Fechar]')?.click()")
 
 await ir("#/importacao")
 await foto("15-importacao")
+const titulosImport = await percorrerTutorial()
+ok(
+  ["Importação de planilhas", "O que será importado", "Arquivo CSV", "Baixar modelo"].every((p) => titulosImport.includes(p)) &&
+    !titulosImport.includes("Pré-visualização"),
+  "tutorial da importação explica o tipo, o arquivo e o modelo (sem pré-visualização antes do arquivo)",
+)
+await clicar("Concluir")
+await espera(300)
 await ir("#/backups")
 t = await texto()
 ok(t.includes("Automático"), "RNF05 backup automático do dia gerado")
+const titulosBackups = await percorrerTutorial()
+ok(
+  ["Como os backups funcionam", "Gerar backup agora", "Baixar dados atuais", "Importar arquivo de backup", "Backups armazenados", "Restaurar demonstração"].every(
+    (p) => titulosBackups.includes(p),
+  ),
+  "tutorial dos backups explica a geração, o download, a importação, a lista e a demonstração",
+)
+await clicar("Concluir")
+await espera(300)
 
 // Espaço Kids: o responsável precisa ter 18 anos ou mais (Lucas tem 17 nos dados de demonstração)
 await ir("#/mesas")
@@ -437,6 +623,14 @@ ok(
   await js(`[...document.querySelectorAll('option')].some(o => o.innerText.includes('Lucas Ferreira Lima (menor de 18 anos)') && o.disabled)`),
   "Espaço Kids: sócio-leitor menor de 18 anos não pode ser escolhido como responsável",
 )
+const titulosMesasAdmin = await percorrerTutorial()
+ok(
+  ["Sócio-leitor", "Agendamentos do dia", "Fila de espera do dia"].every((p) => titulosMesasAdmin.includes(p)) &&
+    textoTutorial.includes("Confirmar uso"),
+  "tutorial das mesas do administrador explica a escolha do sócio, a confirmação de uso e a fila do dia",
+)
+await clicar("Concluir")
+await espera(300)
 
 // ---------------- Acompanhamento das mesas (US30) ----------------
 // Relógio de teste: a partir do próximo carregamento, o app vê a hora de hoje escolhida
@@ -513,6 +707,18 @@ ok(
 )
 ok(t.includes("Carla Mendes Rocha foi contemplado(a) pela fila de espera com a Mesa 2"), "US30 movimentações exibem a transferência da vaga")
 await foto("18-acompanhamento")
+// tutorial do acompanhamento de mesas
+const titulosAcomp = await percorrerTutorial()
+ok(titulosAcomp[0] === "Data", "'?' abre o tutorial do acompanhamento de mesas")
+ok(
+  ["Turno", "Espaço", "Atualizar", "Regra da tolerância", "Resumo do turno", "Agendamentos do turno", "Fila de espera do turno", "Movimentações do turno"].every(
+    (p) => titulosAcomp.includes(p),
+  ) && textoTutorial.includes("Registrar não comparecimento"),
+  "tutorial do acompanhamento explica os filtros, a tolerância, o resumo, os agendamentos, a fila e as movimentações",
+)
+await foto("18b-acompanhamento-tutorial")
+await clicar("Concluir")
+await espera(300)
 await clicar("Confirmar uso")
 await espera(300)
 ok((await toast()).includes("Uso confirmado: Carla"), "US30 administrador confirma o uso")
@@ -627,6 +833,32 @@ ok(
 await digitar('input[aria-label="Buscar no mural"]', "")
 await espera(300)
 await foto("16-mural-celular")
+// tutorial do administrador, no celular: inclui "Publicar" e o balão cabe na tela
+await js(`document.querySelector(${BOTAO_AJUDA}).click()`)
+await espera(600)
+const passosAdmin = [await passoTutorial()]
+let balaoNaTela = true
+while (await clicar("Próximo")) {
+  await espera(700)
+  passosAdmin.push(await passoTutorial())
+  balaoNaTela &&= await js(
+    `(() => { const r = document.querySelector('[role=dialog]').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight })()`,
+  )
+}
+ok(passosAdmin.includes("Publicar no mural"), "tutorial do administrador explica o botão de publicar")
+ok(balaoNaTela, "balão do tutorial fica dentro da tela no celular")
+await foto("16b-mural-tutorial-celular")
+await clicar("Concluir")
+await espera(300)
+await ir("#/repositorio")
+const passosRepoAdmin = await percorrerTutorial()
+ok(
+  passosRepoAdmin.includes("Nova pasta") && passosRepoAdmin.includes("Anexar arquivo"),
+  "tutorial do administrador explica nova pasta e anexar arquivo no repositório",
+)
+await clicar("Concluir")
+await espera(300)
+await ir("#/mural")
 await js("document.querySelector('[aria-label=\"Abrir menu\"]').click()")
 await espera(400)
 await foto("17-menu-celular")

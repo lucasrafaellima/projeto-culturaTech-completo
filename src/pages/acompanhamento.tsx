@@ -24,12 +24,65 @@ import {
   type MovimentoMesa,
 } from "@/lib/regras"
 import { addDays, cn, formatDate, formatHora } from "@/lib/utils"
+import { useTutorialDaTela, type PassoTutorial } from "@/components/tutorial"
 import type { Agendamento, EspacoMesa, Turno } from "@/lib/types"
 
 const TURNOS: Turno[] = ["manha", "tarde", "noite"]
 const ATUALIZACAO_MS = 30_000
 
 type FiltroEspaco = "todos" | EspacoMesa
+
+// Passos do tutorial, na ordem da tela
+const PASSOS_TUTORIAL: PassoTutorial[] = [
+  {
+    alvo: "data",
+    titulo: "Data",
+    texto: "Escolha o dia que você quer acompanhar, de hoje até 30 dias à frente. Toda a tela passa a mostrar aquele dia.",
+  },
+  {
+    alvo: "turno",
+    titulo: "Turno",
+    texto: `Escolha o turno: ${TURNOS.map((t) => `${labelTurno[t].toLowerCase()} (${horarioTurno[t]})`).join(", ")}. Ao abrir a tela, já vem marcado o turno do momento.`,
+  },
+  {
+    alvo: "espaco",
+    titulo: "Espaço",
+    texto: `Mostra as ${labelEspaco.estudo.toLowerCase()}, só o ${labelEspaco.kids} ou os dois juntos. Os números, a lista, a fila e as movimentações seguem o espaço escolhido.`,
+  },
+  {
+    alvo: "atualizar",
+    titulo: "Atualizar",
+    texto: `A tela se atualiza sozinha a cada ${ATUALIZACAO_MS / 1000} segundos. Clique aqui para atualizar na hora, por exemplo logo depois de alguém chegar ao balcão.`,
+  },
+  {
+    alvo: "tolerancia",
+    titulo: "Regra da tolerância",
+    texto: `Quem agendou tem ${TOLERANCIA_USO_MINUTOS} minutos, contados do início do turno (ou do agendamento, se ele foi feito depois), para ter o uso confirmado. Depois disso, o agendamento passa para "não compareceu" e a vaga vai para o primeiro da fila de espera.`,
+  },
+  {
+    alvo: "indicadores",
+    titulo: "Resumo do turno",
+    texto:
+      "Quantas mesas estão em uso, quantos agendamentos ainda aguardam confirmação, quantas pessoas não compareceram e quantas estão na fila de espera.",
+  },
+  {
+    alvo: "agendamentos",
+    titulo: "Agendamentos do turno",
+    texto: `Cada linha mostra a mesa, quem agendou (no ${labelEspaco.kids}, a criança e o responsável) e a situação: "${labelSituacaoAgendamento.agendado}", "${labelSituacaoAgendamento.aguardando_uso}", "${labelSituacaoAgendamento.prazo_esgotado}", "${labelSituacaoAgendamento.em_uso}", "${labelSituacaoAgendamento.utilizado}", "${labelSituacaoAgendamento.nao_compareceu}" ou "${labelSituacaoAgendamento.encerrado}". Use "Confirmar uso" quando a pessoa chegar e "Registrar não comparecimento" quando a tolerância esgotar. No fim da lista aparecem as mesas ainda livres.`,
+  },
+  {
+    alvo: "fila",
+    titulo: "Fila de espera do turno",
+    texto:
+      "Quem está esperando uma mesa neste turno, em ordem. Quando uma vaga é liberada, ela vai para o primeiro da fila; quem já tem agendamento no mesmo dia é pulado.",
+  },
+  {
+    alvo: "movimentacoes",
+    titulo: "Movimentações do turno",
+    texto:
+      "O histórico do turno, do mais recente ao mais antigo, com horário: agendamentos, usos confirmados, não comparecimentos e para quem cada vaga foi transferida.",
+  },
+]
 
 // US30: acompanhamento dos agendamentos de um turno pelo administrador. Mostra quem está
 // em cada mesa, confirma o uso, registra o não comparecimento e mostra para onde foi a vaga.
@@ -46,6 +99,9 @@ export function AcompanhamentoPage() {
   const [ausente, setAusente] = useState<Agendamento | null>(null)
   // a situação depende do relógio; a atualização periódica garante uma nova renderização
   const agora = new Date()
+
+  // tutorial aberto pelo "?" da barra do topo
+  useTutorialDaTela(PASSOS_TUTORIAL)
 
   // Atualização automática: com a API, o servidor aplica a tolerância de uso a cada leitura;
   // sem ela, a rotina local faz o mesmo
@@ -144,40 +200,47 @@ export function AcompanhamentoPage() {
     <div className="space-y-5">
       <Card className="p-5">
         <div className="grid gap-3 sm:grid-cols-2 sm:items-end lg:grid-cols-[auto_auto_1fr_auto]">
-          <Campo rotulo="Data">
-            {(id) => (
-              <Input
-                id={id}
-                type="date"
-                min={hoje}
-                max={addDays(hoje, 30)}
-                value={data}
-                onChange={(e) => setData(e.target.value || hoje)}
-                className="lg:w-44"
-              />
-            )}
-          </Campo>
-          <Campo rotulo="Turno">
-            {(id) => (
-              <Select id={id} value={turno} onChange={(e) => setTurno(e.target.value as Turno)} className="lg:w-48">
-                {TURNOS.map((t) => (
-                  <option key={t} value={t}>
-                    {labelTurno[t]} ({horarioTurno[t]})
-                  </option>
-                ))}
-              </Select>
-            )}
-          </Campo>
-          <Campo rotulo="Espaço">
-            {(id) => (
-              <Select id={id} value={espaco} onChange={(e) => setEspaco(e.target.value as FiltroEspaco)} className="lg:w-56">
-                <option value="todos">Todos os espaços</option>
-                <option value="estudo">{labelEspaco.estudo}</option>
-                <option value="kids">{labelEspaco.kids}</option>
-              </Select>
-            )}
-          </Campo>
+          <div data-tutorial="data">
+            <Campo rotulo="Data">
+              {(id) => (
+                <Input
+                  id={id}
+                  type="date"
+                  min={hoje}
+                  max={addDays(hoje, 30)}
+                  value={data}
+                  onChange={(e) => setData(e.target.value || hoje)}
+                  className="lg:w-44"
+                />
+              )}
+            </Campo>
+          </div>
+          <div data-tutorial="turno">
+            <Campo rotulo="Turno">
+              {(id) => (
+                <Select id={id} value={turno} onChange={(e) => setTurno(e.target.value as Turno)} className="lg:w-48">
+                  {TURNOS.map((t) => (
+                    <option key={t} value={t}>
+                      {labelTurno[t]} ({horarioTurno[t]})
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Campo>
+          </div>
+          <div data-tutorial="espaco">
+            <Campo rotulo="Espaço">
+              {(id) => (
+                <Select id={id} value={espaco} onChange={(e) => setEspaco(e.target.value as FiltroEspaco)} className="lg:w-56">
+                  <option value="todos">Todos os espaços</option>
+                  <option value="estudo">{labelEspaco.estudo}</option>
+                  <option value="kids">{labelEspaco.kids}</option>
+                </Select>
+              )}
+            </Campo>
+          </div>
           <Button
+            data-tutorial="atualizar"
             variante="outline"
             onClick={() =>
               executar(async () => {
@@ -190,7 +253,7 @@ export function AcompanhamentoPage() {
             <RefreshCw className="h-4 w-4" /> Atualizar
           </Button>
         </div>
-        <p className="mt-3 text-xs text-muted-foreground text-pretty">
+        <p data-tutorial="tolerancia" className="mt-3 text-xs text-muted-foreground text-pretty">
           Sem confirmação de uso em até {TOLERANCIA_USO_MINUTOS} minutos do início do turno (ou do agendamento, se ele foi
           feito depois), o agendamento passa para “não compareceu” e a vaga vai para o primeiro da fila de espera do turno.
           A situação é atualizada sozinha a cada {ATUALIZACAO_MS / 1000} segundos
@@ -200,14 +263,14 @@ export function AcompanhamentoPage() {
 
       {!ehAdmin && <Aviso tipo="erro">Somente o administrador acompanha os agendamentos.</Aviso>}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div data-tutorial="indicadores" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Indicador icone={<CheckCircle2 className="h-5 w-5" />} rotulo="Em uso" valor={`${emUso} de ${mesasDoFiltro.length} mesas`} />
         <Indicador icone={<Clock className="h-5 w-5" />} rotulo="Aguardando confirmação" valor={aguardando} />
         <Indicador icone={<UserX className="h-5 w-5" />} rotulo="Não compareceram" valor={naoCompareceram} alerta={naoCompareceram > 0} />
         <Indicador icone={<ListOrdered className="h-5 w-5" />} rotulo="Na fila de espera" valor={filaTurno.length} />
       </div>
 
-      <Card>
+      <Card data-tutorial="agendamentos">
         <CardHeader
           titulo={`Agendamentos de ${formatDate(data)} · ${labelTurno[turno]}`}
           descricao="Confirme o uso quando o sócio-leitor (ou, no Espaço Kids, a criança) chegar ao espaço."
@@ -279,7 +342,7 @@ export function AcompanhamentoPage() {
       </Card>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <Card>
+        <Card data-tutorial="fila">
           <CardHeader
             titulo="Fila de espera do turno"
             descricao="Quem já tem agendamento no mesmo dia é ignorado e a vaga passa para o próximo."
@@ -307,7 +370,7 @@ export function AcompanhamentoPage() {
           </ul>
         </Card>
 
-        <Card>
+        <Card data-tutorial="movimentacoes">
           <CardHeader
             titulo="Movimentações do turno"
             descricao="Mudanças de situação e transferências de vaga, das mais recentes para as mais antigas."

@@ -30,12 +30,13 @@ import {
   useAcao,
 } from "@/components/ui"
 import { ImagemArmazenada, SeletorImagens } from "@/components/arquivos"
+import { useTutorialDaTela, type PassoTutorial } from "@/components/tutorial"
 import { removerArquivos } from "@/lib/arquivos"
 import { labelPublicacao } from "@/lib/constants"
 import { navegar } from "@/lib/navigation"
 import { exemplarNoAcervo } from "@/lib/regras"
 import { cn, formatDate, normalizar } from "@/lib/utils"
-import type { Publicacao, TipoPublicacao } from "@/lib/types"
+import type { PerfilUsuario, Publicacao, TipoPublicacao } from "@/lib/types"
 
 const iconePublicacao: Record<TipoPublicacao, typeof Newspaper> = {
   noticia: Newspaper,
@@ -61,6 +62,72 @@ const INTERVALO_SLIDE = 6000 // ms
 type Form = Omit<Publicacao, "id">
 
 const formVazio = (hoje: string): Form => ({ tipo: "noticia", titulo: "", descricao: "", data: hoje, imagemIds: [] })
+
+// Passos do tutorial, na ordem da tela. Os que não estão visíveis para o perfil
+// (ex.: "Publicar" para quem não é administrador) são pulados pelo próprio tutorial.
+function passosDoTutorial(perfil: PerfilUsuario, totalPublicacoes: number): PassoTutorial[] {
+  const ehAdmin = perfil === "admin"
+  return [
+    {
+      alvo: "boas-vindas",
+      titulo: "Boas-vindas ao Mural Cultural",
+      texto:
+        "Esta é a página inicial do Portal Cultural. Aqui você acompanha as notícias, os eventos e as novidades literárias da Biblioteca Municipal. Qualquer pessoa pode ver o mural, mesmo sem entrar no sistema.",
+    },
+    {
+      alvo: "atalhos",
+      titulo: "Atalhos",
+      texto:
+        "\"Consultar o acervo\" abre a busca de livros da biblioteca. \"Acervo digital\" leva às obras e documentos digitalizados, que podem ser lidos online." +
+        (perfil === "socio" ? " \"Agendar mesa\" reserva uma mesa de estudo na biblioteca." : ""),
+    },
+    {
+      alvo: "numeros",
+      titulo: "Números do acervo",
+      texto: "Quantas obras existem no catálogo e quantos exemplares estão disponíveis para empréstimo neste momento.",
+    },
+    {
+      alvo: "busca",
+      titulo: "Buscar no mural",
+      texto:
+        "Digite uma palavra para encontrar publicações pelo título ou pela descrição. Acentos e letras maiúsculas não fazem diferença.",
+    },
+    {
+      alvo: "filtro",
+      titulo: "Filtrar por tipo",
+      texto:
+        "Mostra só os eventos, só as notícias ou só as novidades literárias. Escolha \"Todas as publicações\" para ver tudo de novo.",
+    },
+    {
+      alvo: "publicar",
+      titulo: "Publicar no mural",
+      texto: "Cria uma nova publicação: escolha o tipo, a data, o título, a descrição e anexe até 10 imagens.",
+    },
+    {
+      alvo: "publicacoes",
+      titulo: "Publicações",
+      texto:
+        totalPublicacoes === 0
+          ? "Aqui aparecem as publicações do mural. Se a busca ou o filtro não encontrarem nada, limpe-os para ver tudo de novo."
+          : "Os próximos eventos aparecem primeiro, depois as demais publicações, da mais recente à mais antiga. Passe o cursor sobre a publicação para ver o resumo e o botão \"Ler mais\", que abre o texto completo com as imagens." +
+            (totalPublicacoes > 1
+              ? " Elas passam sozinhas a cada 6 segundos e param enquanto o cursor está em cima. Use as setas laterais (ou as setas do teclado) para trocar; no celular, arraste para o lado."
+              : "") +
+            (ehAdmin ? " No mesmo lugar ficam os botões \"Editar\" e de excluir a publicação." : ""),
+    },
+    {
+      alvo: "controles",
+      titulo: "Controles das publicações",
+      texto:
+        "O botão da esquerda pausa ou retoma a passagem automática. Os marcadores levam direto a uma publicação, e o contador mostra em qual delas você está.",
+    },
+    {
+      alvo: "destaques",
+      titulo: "Destaques do acervo",
+      texto: "Algumas obras do catálogo da biblioteca. Clique em uma delas para ver a ficha completa na Consulta Pública.",
+    },
+  ]
+}
 
 export function MuralPage() {
   const { publicacoes, livros, exemplares, perfil, hoje, sessao, autoresDoLivro, salvarPublicacao, excluirPublicacao } =
@@ -90,6 +157,9 @@ export function MuralPage() {
     (p) => (filtro === "todas" || p.tipo === filtro) && (!termo || normalizar(`${p.titulo} ${p.descricao}`).includes(termo)),
   )
 
+  // tutorial aberto pelo "?" da barra do topo
+  const tutorial = useTutorialDaTela(passosDoTutorial(perfil, ordenadas.length))
+
   function salvar() {
     if (!editando) return
     executar(() => salvarPublicacao(editando.form, editando.id), () => setEditando(null))
@@ -111,12 +181,14 @@ export function MuralPage() {
       <Card className="overflow-hidden">
         <div className="flex flex-col gap-5 bg-primary p-6 text-primary-foreground md:flex-row md:items-center md:justify-between">
           <div>
-            <h2 className="font-serif text-2xl font-semibold text-balance">Bem-vindo ao Portal Cultural de Arapiraca</h2>
-            <p className="mt-1 max-w-xl text-sm text-primary-foreground/80 text-pretty">
-              Acompanhe notícias, eventos e novidades literárias da Biblioteca Municipal Prof. Pedro de França Reis.
-              Cultura, memória e conhecimento para toda a cidade.
-            </p>
-            <div className="mt-4 flex flex-wrap gap-2">
+            <div data-tutorial="boas-vindas">
+              <h2 className="font-serif text-2xl font-semibold text-balance">Bem-vindo ao Portal Cultural de Arapiraca</h2>
+              <p className="mt-1 max-w-xl text-sm text-primary-foreground/80 text-pretty">
+                Acompanhe notícias, eventos e novidades literárias da Biblioteca Municipal Prof. Pedro de França Reis.
+                Cultura, memória e conhecimento para toda a cidade.
+              </p>
+            </div>
+            <div data-tutorial="atalhos" className="mt-4 flex flex-wrap gap-2">
               <Button variante="accent" tamanho="sm" onClick={() => navegar("consulta")}>
                 <Search className="h-4 w-4" /> Consultar o acervo
               </Button>
@@ -140,7 +212,7 @@ export function MuralPage() {
               )}
             </div>
           </div>
-          <div className="flex gap-6">
+          <div data-tutorial="numeros" className="flex gap-6">
             <div>
               <p className="font-serif text-3xl font-bold">{livros.length}</p>
               <p className="text-xs text-primary-foreground/80">obras no catálogo</p>
@@ -161,7 +233,7 @@ export function MuralPage() {
             Mural Cultural
           </h3>
           <div className="flex flex-col gap-2 sm:flex-row">
-            <div className="relative sm:w-56">
+            <div data-tutorial="busca" className="relative sm:w-56">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 type="search"
@@ -173,6 +245,7 @@ export function MuralPage() {
               />
             </div>
             <Select
+              data-tutorial="filtro"
               aria-label="Filtrar publicações"
               value={filtro}
               onChange={(e) => setFiltro(e.target.value as TipoPublicacao | "todas")}
@@ -184,7 +257,7 @@ export function MuralPage() {
               <option value="novidade">Novidades literárias</option>
             </Select>
             {ehAdmin && (
-              <Button onClick={() => setEditando({ form: formVazio(hoje) })}>
+              <Button data-tutorial="publicar" onClick={() => setEditando({ form: formVazio(hoje) })}>
                 <Plus className="h-4 w-4" /> Publicar
               </Button>
             )}
@@ -192,7 +265,7 @@ export function MuralPage() {
         </div>
 
         {ordenadas.length === 0 ? (
-          <Card className="p-8 text-center text-muted-foreground">
+          <Card data-tutorial="publicacoes" className="p-8 text-center text-muted-foreground">
             {publicacoes.length === 0 ? "Nenhuma publicação no mural." : "Nenhuma publicação encontrada com esses filtros."}
           </Card>
         ) : (
@@ -201,7 +274,7 @@ export function MuralPage() {
             publicacoes={ordenadas}
             hoje={hoje}
             ehAdmin={ehAdmin}
-            pausado={!!aberta || !!editando || !!excluindo}
+            pausado={!!aberta || !!editando || !!excluindo || tutorial}
             onAbrir={setAberta}
             onEditar={(pub) => setEditando({ id: pub.id, form: { ...pub } })}
             onExcluir={setExcluindo}
@@ -210,7 +283,7 @@ export function MuralPage() {
       </div>
 
       {/* Destaques do acervo */}
-      <Card className="p-5">
+      <Card data-tutorial="destaques" className="p-5">
         <h3 className="mb-3 flex items-center gap-2 font-serif text-lg font-semibold">
           <BookOpen className="h-5 w-5 text-accent" />
           Destaques do Acervo
@@ -384,6 +457,7 @@ function CarrosselMural({
       }}
     >
       <div
+        data-tutorial="publicacoes"
         className="relative overflow-hidden rounded-xl border border-border bg-card shadow-sm"
         onMouseEnter={() => setSobCursor(true)}
         onMouseLeave={() => setSobCursor(false)}
@@ -442,7 +516,7 @@ function CarrosselMural({
       </div>
 
       {total > 1 && (
-        <div className="flex items-center justify-center gap-3">
+        <div data-tutorial="controles" className="mx-auto flex w-fit items-center justify-center gap-3">
           <button
             type="button"
             onClick={() => setPausadoPeloUsuario(!pausadoPeloUsuario)}

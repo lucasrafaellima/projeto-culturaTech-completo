@@ -6,10 +6,45 @@ import { COLUNAS, MODELOS, lerObras, lerSocios, type ErroLinha, type LinhaObra, 
 import { csvValido, labelCategoria } from "@/lib/constants"
 import { baixarArquivo } from "@/lib/persistencia"
 import { formatCpf } from "@/lib/utils"
+import { useTutorialDaTela, type PassoTutorial } from "@/components/tutorial"
 
 type Previa =
   | { tipo: "obras"; linhas: LinhaObra[]; erros: ErroLinha[] }
   | { tipo: "socios"; linhas: LinhaSocio[]; erros: ErroLinha[] }
+
+// Passos do tutorial, na ordem da tela. A pré-visualização só entra depois de escolher um arquivo.
+const PASSOS_TUTORIAL: PassoTutorial[] = [
+  {
+    alvo: "apresentacao",
+    titulo: "Importação de planilhas",
+    texto:
+      "Traz para o sistema as obras ou os sócios-leitores que hoje estão em planilhas. No Excel, salve a planilha como \"CSV (separado por ponto e vírgula)\" antes de enviar.",
+  },
+  {
+    alvo: "tipo",
+    titulo: "O que será importado",
+    texto:
+      "Escolha \"Obras e exemplares\" ou \"Sócios-leitores\". As colunas esperadas e o modelo para download mudam conforme a escolha.",
+  },
+  {
+    alvo: "arquivo",
+    titulo: "Arquivo CSV",
+    texto:
+      "Escolha o arquivo no computador. Só arquivos CSV são aceitos. Abaixo do campo aparecem as colunas, na ordem em que o arquivo deve tê-las. O arquivo é conferido logo depois de escolhido.",
+  },
+  {
+    alvo: "modelo",
+    titulo: "Baixar modelo",
+    texto:
+      "Baixa uma planilha de exemplo, já com as colunas certas, para preencher. Ao lado ficam as dicas de preenchimento: em obras, vários autores ou tombamentos na mesma célula são separados por \"|\"; em sócios, a senha provisória são os 6 primeiros dígitos do CPF.",
+  },
+  {
+    alvo: "previa",
+    titulo: "Pré-visualização",
+    texto:
+      "Mostra quantas linhas estão válidas e quantas têm erro, com o problema de cada linha. Se houver qualquer erro, nada é gravado: corrija o arquivo e envie de novo. Sem erros, confira a tabela e clique em \"Importar\"; \"Descartar\" cancela.",
+  },
+]
 
 export function ImportacaoPage() {
   const { importarObras, importarSocios } = useStore()
@@ -21,6 +56,9 @@ export function ImportacaoPage() {
   const [previa, setPrevia] = useState<Previa | null>(null)
   const [lendo, setLendo] = useState(false)
   const [importando, setImportando] = useState(false)
+
+  // tutorial aberto pelo "?" da barra do topo
+  useTutorialDaTela(PASSOS_TUTORIAL)
 
   function limpar() {
     setPrevia(null)
@@ -79,44 +117,50 @@ export function ImportacaoPage() {
 
   return (
     <div className="space-y-5">
-      <Aviso tipo="info">
-        Migre as planilhas atuais para o sistema. Salve a planilha do Excel como <strong>CSV (separado por ponto e vírgula)</strong>{" "}
-        e envie aqui. O arquivo é validado por completo antes de importar: se qualquer linha tiver erro, nada é gravado e os
-        erros são listados por linha.
-      </Aviso>
+      <div data-tutorial="apresentacao">
+        <Aviso tipo="info">
+          Migre as planilhas atuais para o sistema. Salve a planilha do Excel como <strong>CSV (separado por ponto e vírgula)</strong>{" "}
+          e envie aqui. O arquivo é validado por completo antes de importar: se qualquer linha tiver erro, nada é gravado e os
+          erros são listados por linha.
+        </Aviso>
+      </div>
 
       <Card>
         <CardHeader titulo="Importar planilha" icone={<FileSpreadsheet className="h-5 w-5" />} />
         <div className="grid gap-4 p-5 md:grid-cols-[16rem_1fr]">
-          <Campo rotulo="O que será importado">
-            {(id) => (
-              <Select
-                id={id}
-                value={tipo}
-                onChange={(e) => {
-                  setTipo(e.target.value as TipoImportacao)
-                  limpar()
-                }}
-              >
-                <option value="obras">Obras e exemplares</option>
-                <option value="socios">Sócios-leitores</option>
-              </Select>
-            )}
-          </Campo>
-          <Campo rotulo="Arquivo CSV" dica={`Colunas: ${COLUNAS[tipo].join("; ")}`}>
-            {(id) => (
-              <Input
-                id={id}
-                ref={input}
-                type="file"
-                accept=".csv,text/csv"
-                className="py-1.5 file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-1 file:text-sm"
-                onChange={(e) => aoEscolher(e.target.files?.[0])}
-              />
-            )}
-          </Campo>
+          <div data-tutorial="tipo">
+            <Campo rotulo="O que será importado">
+              {(id) => (
+                <Select
+                  id={id}
+                  value={tipo}
+                  onChange={(e) => {
+                    setTipo(e.target.value as TipoImportacao)
+                    limpar()
+                  }}
+                >
+                  <option value="obras">Obras e exemplares</option>
+                  <option value="socios">Sócios-leitores</option>
+                </Select>
+              )}
+            </Campo>
+          </div>
+          <div data-tutorial="arquivo">
+            <Campo rotulo="Arquivo CSV" dica={`Colunas: ${COLUNAS[tipo].join("; ")}`}>
+              {(id) => (
+                <Input
+                  id={id}
+                  ref={input}
+                  type="file"
+                  accept=".csv,text/csv"
+                  className="py-1.5 file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-1 file:text-sm"
+                  onChange={(e) => aoEscolher(e.target.files?.[0])}
+                />
+              )}
+            </Campo>
+          </div>
         </div>
-        <div className="flex flex-wrap gap-2 border-t border-border p-5">
+        <div data-tutorial="modelo" className="flex flex-wrap gap-2 border-t border-border p-5">
           <Button
             variante="outline"
             tamanho="sm"
@@ -146,7 +190,7 @@ export function ImportacaoPage() {
       )}
 
       {previa && (
-        <Card>
+        <Card data-tutorial="previa">
           <CardHeader
             titulo={`Pré-visualização: ${nomeArquivo}`}
             descricao={

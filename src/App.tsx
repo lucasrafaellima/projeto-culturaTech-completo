@@ -4,6 +4,7 @@ import { StoreProvider, useStore } from "@/lib/store"
 import { Aviso, Button, Modal, Rodape, ToastProvider } from "@/components/ui"
 import { Sidebar } from "@/components/sidebar"
 import { Header } from "@/components/header"
+import { TutorialProvider } from "@/components/tutorial"
 import {
   itensNavegacao,
   navegar,
@@ -161,7 +162,9 @@ export default function App() {
   return (
     <ToastProvider>
       <StoreProvider>
-        <Conteudo />
+        <TutorialProvider>
+          <Conteudo />
+        </TutorialProvider>
       </StoreProvider>
     </ToastProvider>
   )

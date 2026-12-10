@@ -46,9 +46,59 @@ import {
 import { catalogar } from "@/lib/catalogacao"
 import { emprestimoAtivoDoExemplar } from "@/lib/regras"
 import { cn, formatDate, normalizar } from "@/lib/utils"
+import { useTutorialDaTela, type PassoTutorial } from "@/components/tutorial"
 import type { Exemplar, Livro, StatusExemplar } from "@/lib/types"
 
 type Aba = "obras" | "desbaste" | "historico"
+
+// Passos do tutorial, na ordem da tela. Os da aba que não está aberta são pulados pelo próprio tutorial.
+const PASSOS_TUTORIAL: PassoTutorial[] = [
+  {
+    alvo: "abas",
+    titulo: "Abas do acervo",
+    texto:
+      "\"Obras e exemplares\" é o catálogo completo. \"Aptos a desbaste\" lista os exemplares ociosos ou danificados que podem sair do acervo, e \"Relatórios de desbaste\" guarda o histórico dessas saídas.",
+  },
+  {
+    alvo: "nova-obra",
+    titulo: "Nova obra",
+    texto:
+      "Cadastra uma obra com título, autores (na ordem da página de rosto), editora, edição, ano, ISBN, categoria, seção e sinopse. A catalogação dos autores é feita automaticamente. Depois de salvar, adicione os exemplares pela própria obra.",
+  },
+  {
+    alvo: "status",
+    titulo: "Exemplares por status",
+    texto:
+      "Quantos exemplares do acervo estão em cada status. Clique em um deles para ver só as obras com exemplares naquele status; clique de novo para tirar o filtro.",
+  },
+  {
+    alvo: "busca",
+    titulo: "Buscar e filtrar",
+    texto:
+      "Encontre obras pelo título, autor, ISBN ou pelo código de tombamento de um exemplar. A lista ao lado filtra pelo status dos exemplares.",
+  },
+  {
+    alvo: "contador",
+    titulo: "Totais",
+    texto: "Quantas obras atendem à busca e quantos exemplares existem no acervo (sem contar os desbastados).",
+  },
+  {
+    alvo: "obra",
+    titulo: "Obra do catálogo",
+    texto:
+      "Mostra o título, os autores, a editora, o ano, o ISBN, a categoria, a seção e quantos exemplares e arquivos digitais a obra tem. Clique na obra para abrir os exemplares: lá você adiciona exemplares, edita ou exclui a obra, muda o status ou a localização de cada exemplar, desbasta ou exclui um exemplar e vê as doações e aquisições da obra.",
+  },
+  {
+    alvo: "aptos",
+    titulo: "Exemplares aptos a desbaste",
+    texto: `Somente exemplares ociosos ou danificados podem ser desbastados. "Desbastar" pede um relatório justificando a decisão (pelo menos ${MIN_JUSTIFICATIVA} caracteres); o exemplar sai do acervo, mas o histórico de empréstimos é mantido.`,
+  },
+  {
+    alvo: "relatorios",
+    titulo: "Relatórios de desbaste",
+    texto: "Cada desbaste feito, com a obra, o tombamento, a data, o status que o exemplar tinha, quem registrou e o relatório.",
+  },
+]
 
 const formVazio = (): DadosLivro => ({
   titulo: "",
@@ -94,6 +144,9 @@ export function AcervoPage() {
   const [excluindoEx, setExcluindoEx] = useState<Exemplar | null>(null)
   const [desbastando, setDesbastando] = useState<{ ex: Exemplar; relatorio: string } | null>(null)
 
+  // tutorial aberto pelo "?" da barra do topo
+  useTutorialDaTela(PASSOS_TUTORIAL)
+
   const noAcervo = exemplares.filter((e) => !e.baixa)
   const aptos = noAcervo.filter((e) => STATUS_DESBASTAVEIS.includes(e.status))
 
@@ -122,23 +175,25 @@ export function AcervoPage() {
   return (
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <Abas<Aba>
-          abas={[
-            { id: "obras", rotulo: "Obras e exemplares" },
-            { id: "desbaste", rotulo: "Aptos a desbaste", contador: aptos.length },
-            { id: "historico", rotulo: "Relatórios de desbaste" },
-          ]}
-          ativa={aba}
-          onChange={setAba}
-        />
-        <Button onClick={() => setEditandoLivro({ form: formVazio() })}>
+        <div data-tutorial="abas">
+          <Abas<Aba>
+            abas={[
+              { id: "obras", rotulo: "Obras e exemplares" },
+              { id: "desbaste", rotulo: "Aptos a desbaste", contador: aptos.length },
+              { id: "historico", rotulo: "Relatórios de desbaste" },
+            ]}
+            ativa={aba}
+            onChange={setAba}
+          />
+        </div>
+        <Button data-tutorial="nova-obra" onClick={() => setEditandoLivro({ form: formVazio() })}>
           <BookPlus className="h-4 w-4" /> Nova obra
         </Button>
       </div>
 
       {aba === "obras" && (
         <>
-          <div className="flex flex-wrap gap-2">
+          <div data-tutorial="status" className="flex w-fit flex-wrap gap-2">
             {contagem.map(({ s, n }) => (
               <button key={s} onClick={() => setFiltroStatus(filtroStatus === s ? "todos" : s)}>
                 <Badge className={cn("cursor-pointer", filtroStatus === s ? "ring-2 ring-primary/40" : "", "bg-muted text-foreground")}>
@@ -147,7 +202,7 @@ export function AcervoPage() {
               </button>
             ))}
           </div>
-          <Card className="grid gap-3 p-4 md:grid-cols-[1fr_auto]">
+          <Card data-tutorial="busca" className="grid gap-3 p-4 md:grid-cols-[1fr_auto]">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
@@ -172,17 +227,18 @@ export function AcervoPage() {
               ))}
             </Select>
           </Card>
-          <p className="text-sm text-muted-foreground">
+          <p data-tutorial="contador" className="w-fit text-sm text-muted-foreground">
             {lista.length} obra(s) · {noAcervo.length} exemplar(es) no acervo
           </p>
 
           <div className="space-y-3">
-            {lista.map((livro) => {
+            {lista.map((livro, i) => {
               const exs = exemplaresDoLivro(livro.id)
               const aberto = expandido === livro.id
               const digitais = arquivos.filter((a) => a.vinculo.tipo === "livro" && a.vinculo.livroId === livro.id).length
               return (
-                <Card key={livro.id}>
+                // o tutorial explica a primeira obra da lista
+                <Card key={livro.id} data-tutorial={i === 0 ? "obra" : undefined}>
                   <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
                     <button
                       onClick={() => setExpandido(aberto ? null : livro.id)}
@@ -327,7 +383,7 @@ export function AcervoPage() {
       )}
 
       {aba === "desbaste" && (
-        <Card>
+        <Card data-tutorial="aptos">
           <CardHeader
             titulo="Exemplares aptos a desbaste"
             descricao="Somente exemplares ociosos ou danificados podem ser desbastados, mediante relatório."
@@ -354,7 +410,7 @@ export function AcervoPage() {
       )}
 
       {aba === "historico" && (
-        <Card>
+        <Card data-tutorial="relatorios">
           <CardHeader titulo="Relatórios de desbastamento" icone={<FileText className="h-5 w-5" />} />
           <div className="divide-y divide-border">
             {desbastes.length === 0 && <Vazio>Nenhum desbastamento registrado.</Vazio>}

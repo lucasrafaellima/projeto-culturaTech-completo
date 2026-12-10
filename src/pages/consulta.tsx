@@ -7,11 +7,76 @@ import { LETRAS_SECAO, TODAS_CATEGORIAS, labelCategoria, categoriaEmprestavel, s
 import { catalogar } from "@/lib/catalogacao"
 import { navegar } from "@/lib/navigation"
 import { normalizar } from "@/lib/utils"
-import type { Categoria, Livro } from "@/lib/types"
+import { useTutorialDaTela, type PassoTutorial } from "@/components/tutorial"
+import type { Categoria, Livro, PerfilUsuario } from "@/lib/types"
 
 type Campo = "todos" | "titulo" | "autor" | "isbn"
 
 const POR_PAGINA = 12
+
+// Passos do tutorial, na ordem da tela. Os que não estão visíveis (ex.: a paginação
+// com poucos resultados) são pulados pelo próprio tutorial.
+function passosDoTutorial(perfil: PerfilUsuario): PassoTutorial[] {
+  const reserva =
+    perfil === "socio"
+      ? " Se houver exemplar disponível, o botão \"Reservar para retirada\" guarda um exemplar para você retirar no balcão."
+      : perfil === "publico"
+        ? " Para reservar um livro, entre como sócio-leitor."
+        : ""
+  return [
+    {
+      alvo: "busca",
+      titulo: "Buscar no acervo",
+      texto:
+        "Digite o título, o nome do autor ou o ISBN da obra. Os resultados aparecem enquanto você digita, e acentos e letras maiúsculas não fazem diferença.",
+    },
+    {
+      alvo: "campo",
+      titulo: "Onde buscar",
+      texto:
+        "Restringe a busca a um só campo: somente o título, somente o autor ou somente o ISBN. Em \"Todos os campos\" a palavra é procurada nos três.",
+    },
+    {
+      alvo: "categoria",
+      titulo: "Filtrar por categoria",
+      texto: "Mostra só as obras de uma categoria, como literatura, cordel ou obras raras.",
+    },
+    {
+      alvo: "secao",
+      titulo: "Filtrar por seção",
+      texto:
+        "As obras ficam guardadas em seções de A a Z nas estantes da biblioteca. Escolha uma seção para ver só o que está nela.",
+    },
+    {
+      alvo: "disponiveis",
+      titulo: "Só com exemplar disponível",
+      texto: "Marque para esconder as obras que não têm nenhum exemplar livre para empréstimo neste momento.",
+    },
+    {
+      alvo: "contador",
+      titulo: "Resultados encontrados",
+      texto: "Quantas obras atendem à busca e aos filtros escolhidos. Os resultados ficam em ordem de seção e de título.",
+    },
+    {
+      alvo: "obra",
+      titulo: "Cartão da obra",
+      texto:
+        "Mostra o título, os autores, a editora, a edição e o ano, a seção onde a obra fica e a categoria. Também informa quantos exemplares estão disponíveis; \"Consulta local\" indica obra que só pode ser lida na biblioteca, e \"Versão digital\" indica que há uma cópia digitalizada para ler online.",
+    },
+    {
+      alvo: "detalhes",
+      titulo: "Ver detalhes",
+      texto:
+        "Abre a ficha completa da obra: ISBN, sinopse, a situação de cada exemplar e o link para a versão digital, quando houver." +
+        reserva,
+    },
+    {
+      alvo: "paginacao",
+      titulo: "Páginas de resultados",
+      texto: `Os resultados aparecem de ${POR_PAGINA} em ${POR_PAGINA}. Use "Anterior" e "Próxima" para ver as outras páginas.`,
+    },
+  ]
+}
 
 export function ConsultaPage({ livroInicial }: { livroInicial: string | null }) {
   const { livros, perfil, arquivos, autores, exemplaresDoLivro, autoresDoLivro, reservarLivro, socioLogado } = useStore()
@@ -25,6 +90,9 @@ export function ConsultaPage({ livroInicial }: { livroInicial: string | null }) 
   const [detalheId, setDetalheId] = useState<string | null>(livroInicial)
 
   useEffect(() => setDetalheId(livroInicial), [livroInicial])
+
+  // tutorial aberto pelo "?" da barra do topo
+  useTutorialDaTela(passosDoTutorial(perfil))
 
   // índice de busca: acentos e maiúsculas são ignorados (RNF07: busca em memória, instantânea)
   const indice = useMemo(() => {
@@ -77,7 +145,7 @@ export function ConsultaPage({ livroInicial }: { livroInicial: string | null }) 
       <Card className="p-5">
         <form role="search" onSubmit={(e) => e.preventDefault()} className="space-y-3">
           <div className="grid gap-3 md:grid-cols-[1fr_auto]">
-            <div className="relative">
+            <div data-tutorial="busca" className="relative">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 className="pl-9"
@@ -87,7 +155,7 @@ export function ConsultaPage({ livroInicial }: { livroInicial: string | null }) 
                 onChange={(e) => setTermo(e.target.value)}
               />
             </div>
-            <Select aria-label="Buscar em" value={campo} onChange={(e) => setCampo(e.target.value as Campo)} className="md:w-44">
+            <Select data-tutorial="campo" aria-label="Buscar em" value={campo} onChange={(e) => setCampo(e.target.value as Campo)} className="md:w-44">
               <option value="todos">Todos os campos</option>
               <option value="titulo">Somente título</option>
               <option value="autor">Somente autor</option>
@@ -96,6 +164,7 @@ export function ConsultaPage({ livroInicial }: { livroInicial: string | null }) 
           </div>
           <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-[1fr_1fr_auto]">
             <Select
+              data-tutorial="categoria"
               aria-label="Filtrar por categoria"
               value={categoria}
               onChange={(e) => setCategoria(e.target.value as Categoria | "todas")}
@@ -107,7 +176,7 @@ export function ConsultaPage({ livroInicial }: { livroInicial: string | null }) 
                 </option>
               ))}
             </Select>
-            <Select aria-label="Filtrar por seção" value={secao} onChange={(e) => setSecao(e.target.value)}>
+            <Select data-tutorial="secao" aria-label="Filtrar por seção" value={secao} onChange={(e) => setSecao(e.target.value)}>
               <option value="todas">Todas as seções (A–Z)</option>
               {LETRAS_SECAO.map((s) => (
                 <option key={s} value={s}>
@@ -115,7 +184,10 @@ export function ConsultaPage({ livroInicial }: { livroInicial: string | null }) 
                 </option>
               ))}
             </Select>
-            <label className="flex h-10 items-center gap-2 rounded-lg border border-border px-3 text-sm">
+            <label
+              data-tutorial="disponiveis"
+              className="flex h-10 items-center gap-2 rounded-lg border border-border px-3 text-sm"
+            >
               <input
                 type="checkbox"
                 checked={somenteDisponiveis}
@@ -126,20 +198,21 @@ export function ConsultaPage({ livroInicial }: { livroInicial: string | null }) 
             </label>
           </div>
         </form>
-        <p className="mt-3 text-sm text-muted-foreground" aria-live="polite">
+        <p data-tutorial="contador" className="mt-3 w-fit text-sm text-muted-foreground" aria-live="polite">
           {resultados.length} obra(s) encontrada(s)
         </p>
       </Card>
 
       {/* Resultados */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {visiveis.map((livro) => {
+        {visiveis.map((livro, i) => {
           const disp = disponiveis(livro.id)
           const total = exemplaresDoLivro(livro.id).length
           const restrito = !categoriaEmprestavel(livro.categoria)
           const temDigital = arquivos.some((a) => a.vinculo.tipo === "livro" && a.vinculo.livroId === livro.id)
           return (
-            <Card key={livro.id} className="flex flex-col p-5">
+            // o tutorial explica o primeiro cartão da lista
+            <Card key={livro.id} data-tutorial={i === 0 ? "obra" : undefined} className="flex flex-col p-5">
               <div className="mb-3 flex items-start justify-between gap-2">
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
                   <BookOpen className="h-5 w-5" />
@@ -176,7 +249,13 @@ export function ConsultaPage({ livroInicial }: { livroInicial: string | null }) 
                 )}
               </div>
 
-              <Button variante="outline" tamanho="sm" className="mt-4 self-start" onClick={() => setDetalheId(livro.id)}>
+              <Button
+                data-tutorial={i === 0 ? "detalhes" : undefined}
+                variante="outline"
+                tamanho="sm"
+                className="mt-4 self-start"
+                onClick={() => setDetalheId(livro.id)}
+              >
                 <Info className="h-4 w-4" />
                 Ver detalhes
               </Button>
@@ -191,7 +270,7 @@ export function ConsultaPage({ livroInicial }: { livroInicial: string | null }) 
       </div>
 
       {totalPaginas > 1 && (
-        <nav className="flex items-center justify-center gap-2" aria-label="Paginação">
+        <nav data-tutorial="paginacao" className="mx-auto flex w-fit items-center justify-center gap-2" aria-label="Paginação">
           <Button variante="outline" tamanho="sm" disabled={pagina === 1} onClick={() => setPagina(pagina - 1)}>
             Anterior
           </Button>

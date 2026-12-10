@@ -4,7 +4,46 @@ import { useStore } from "@/lib/store"
 import { Aviso, Badge, Button, Card, CardHeader, Confirmar, Vazio, useAcao, useToast } from "@/components/ui"
 import { baixarArquivo, lerBackup, listarBackups, removerBackup } from "@/lib/persistencia"
 import { formatBytes, formatDateTime, hojeISO } from "@/lib/utils"
+import { useTutorialDaTela, type PassoTutorial } from "@/components/tutorial"
 import type { Backup } from "@/lib/types"
+
+// Passos do tutorial, na ordem da tela
+const PASSOS_TUTORIAL: PassoTutorial[] = [
+  {
+    alvo: "apresentacao",
+    titulo: "Como os backups funcionam",
+    texto:
+      "Todo dia, ao abrir o sistema, é gerada sozinha uma cópia do acervo, dos sócios-leitores e da circulação, e as 7 mais recentes ficam guardadas. Os PDFs e as imagens não entram no backup.",
+  },
+  {
+    alvo: "gerar",
+    titulo: "Gerar backup agora",
+    texto: "Cria uma cópia na hora, por exemplo antes de uma importação ou de uma mudança grande. Ela aparece na lista como \"Manual\".",
+  },
+  {
+    alvo: "baixar",
+    titulo: "Baixar dados atuais",
+    texto:
+      "Salva no computador um arquivo com todos os dados de agora. Baixe periodicamente e guarde fora deste computador, num pen drive ou na nuvem.",
+  },
+  {
+    alvo: "importar",
+    titulo: "Importar arquivo de backup",
+    texto: "Envia um arquivo de backup baixado antes para trazer aqueles dados de volta ao sistema.",
+  },
+  {
+    alvo: "lista",
+    titulo: "Backups armazenados",
+    texto:
+      "As cópias guardadas, com a data, o tamanho e se foram automáticas ou manuais. \"Baixar\" salva a cópia no computador; \"Restaurar\" substitui os dados atuais por ela (antes, um backup do estado atual é gerado); a lixeira exclui a cópia.",
+  },
+  {
+    alvo: "demonstracao",
+    titulo: "Restaurar demonstração",
+    texto:
+      "Volta o sistema aos dados de exemplo, útil para treinar ou apresentar. Todos os cadastros e movimentações atuais são substituídos, mas um backup deles é gerado antes.",
+  },
+]
 
 export function BackupsPage() {
   const { gerarBackup, restaurarBackup, importarBackup, restaurarDemonstracao, exportarEstado } = useStore()
@@ -14,6 +53,9 @@ export function BackupsPage() {
   const [versao, setVersao] = useState(0) // força a releitura da lista
   const [restaurando, setRestaurando] = useState<Backup | null>(null)
   const [resetando, setResetando] = useState(false)
+
+  // tutorial aberto pelo "?" da barra do topo
+  useTutorialDaTela(PASSOS_TUTORIAL)
 
   const backups = listarBackups()
   const atualizar = () => setVersao(versao + 1)
@@ -39,26 +81,28 @@ export function BackupsPage() {
 
   return (
     <div className="space-y-5">
-      <Aviso tipo="info">
-        Um backup completo do acervo, dos sócios-leitores e da circulação é gerado automaticamente todos os dias ao abrir o
-        sistema, e os 7 mais recentes ficam guardados. Baixe uma cópia periodicamente e guarde fora deste computador.
-        Os arquivos digitalizados (PDFs e imagens) ficam no armazenamento do navegador e não entram no arquivo de backup.
-      </Aviso>
+      <div data-tutorial="apresentacao">
+        <Aviso tipo="info">
+          Um backup completo do acervo, dos sócios-leitores e da circulação é gerado automaticamente todos os dias ao abrir o
+          sistema, e os 7 mais recentes ficam guardados. Baixe uma cópia periodicamente e guarde fora deste computador.
+          Os arquivos digitalizados (PDFs e imagens) ficam no armazenamento do navegador e não entram no arquivo de backup.
+        </Aviso>
+      </div>
 
       <div className="flex flex-wrap gap-2">
-        <Button onClick={() => executar(gerarBackup(), atualizar)}>
+        <Button data-tutorial="gerar" onClick={() => executar(gerarBackup(), atualizar)}>
           <DatabaseBackup className="h-4 w-4" /> Gerar backup agora
         </Button>
-        <Button variante="outline" onClick={() => baixar()}>
+        <Button data-tutorial="baixar" variante="outline" onClick={() => baixar()}>
           <Download className="h-4 w-4" /> Baixar dados atuais
         </Button>
         <input ref={input} type="file" accept=".json,application/json" className="hidden" onChange={(e) => importar(e.target.files?.[0])} />
-        <Button variante="outline" onClick={() => input.current?.click()}>
+        <Button data-tutorial="importar" variante="outline" onClick={() => input.current?.click()}>
           <Upload className="h-4 w-4" /> Importar arquivo de backup
         </Button>
       </div>
 
-      <Card>
+      <Card data-tutorial="lista">
         <CardHeader titulo="Backups armazenados" icone={<ShieldCheck className="h-5 w-5" />} />
         <div className="divide-y divide-border" key={versao}>
           {backups.length === 0 && <Vazio>Nenhum backup gerado ainda.</Vazio>}
@@ -95,7 +139,7 @@ export function BackupsPage() {
         </div>
       </Card>
 
-      <Card className="p-5">
+      <Card data-tutorial="demonstracao" className="p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="font-medium">Restaurar dados de demonstração</p>

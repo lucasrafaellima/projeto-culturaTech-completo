@@ -5,6 +5,7 @@ import { labelPerfil } from "@/lib/constants"
 import { primeiroNome } from "@/lib/utils"
 import { Badge, Button, useToast } from "./ui"
 import { ImagemArmazenada } from "./arquivos"
+import { BotaoTutorial } from "./tutorial"
 
 export function Header({ titulo, onAbrirMenu }: { titulo: string; onAbrirMenu: () => void }) {
   const { perfil, socioLogado, adminLogado, sair, sessao } = useStore()
@@ -24,6 +25,8 @@ export function Header({ titulo, onAbrirMenu }: { titulo: string; onAbrirMenu: (
           Portal Cultural de Arapiraca · sistema bibliotecário
         </p>
       </div>
+
+      <BotaoTutorial />
 
       {perfil === "publico" ? (
         <Button onClick={() => navegar("entrar")}>

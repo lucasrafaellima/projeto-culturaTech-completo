@@ -41,7 +41,65 @@ import {
 } from "@/lib/constants"
 import { navegar } from "@/lib/navigation"
 import { formatBytes, formatDate, normalizar } from "@/lib/utils"
+import { useTutorialDaTela, type PassoTutorial } from "@/components/tutorial"
 import type { ArquivoDigital, FormatoArquivo, PastaHistorica, VinculoArquivo } from "@/lib/types"
+
+// Passos do tutorial, na ordem da tela. Os que não estão visíveis (ex.: botões só do
+// administrador, pastas quando não há nenhuma) são pulados pelo próprio tutorial.
+function passosDoTutorial(ehAdmin: boolean): PassoTutorial[] {
+  return [
+    {
+      alvo: "apresentacao",
+      titulo: "Boas-vindas ao Repositório Digital",
+      texto:
+        "Aqui ficam as digitalizações de obras raras e as pastas com recortes históricos. Elas podem ser lidas pela internet, sem manusear o original, e qualquer pessoa pode acessar, mesmo sem entrar no sistema.",
+    },
+    {
+      alvo: "nova-pasta",
+      titulo: "Nova pasta",
+      texto:
+        "Cria uma pasta de recortes históricos, com nome e descrição, para agrupar documentos que não pertencem a uma obra do acervo.",
+    },
+    {
+      alvo: "anexar",
+      titulo: "Anexar arquivo",
+      texto: `Envia um PDF (até ${LIMITE_PDF_MB} MB depois da compressão) ou uma imagem WEBP, JPG ou PNG (até ${LIMITE_IMAGEM_ORIGINAL_MB} MB). Todo arquivo precisa ser vinculado a uma obra do acervo ou a uma pasta, e é comprimido antes de ser armazenado.`,
+    },
+    {
+      alvo: "busca",
+      titulo: "Buscar no repositório",
+      texto:
+        "Digite uma palavra para encontrar arquivos pelo título, pela descrição ou pelo nome da obra ou da pasta a que estão ligados. Acentos e letras maiúsculas não fazem diferença.",
+    },
+    {
+      alvo: "filtro",
+      titulo: "Filtrar arquivos",
+      texto:
+        "Mostra todos os arquivos, só as digitalizações de obras do acervo ou só os arquivos de uma pasta. Escolha \"Todos os arquivos\" para ver tudo de novo.",
+    },
+    {
+      alvo: "pastas",
+      titulo: "Pastas de recortes",
+      texto:
+        "Cada pasta mostra o nome, a descrição e quantos arquivos tem. Clique em uma pasta para ver só os arquivos dela." +
+        (ehAdmin ? " Os botões ao lado editam ou excluem a pasta." : ""),
+    },
+    {
+      alvo: "arquivo",
+      titulo: "Cartão do arquivo",
+      texto:
+        "Mostra a prévia, o título, o tipo (PDF ou imagem), a obra ou pasta a que o arquivo pertence e a descrição. Clique na prévia para abrir o arquivo." +
+        (ehAdmin ? " Você também vê o tamanho original e o tamanho armazenado depois da compressão." : ""),
+    },
+    {
+      alvo: "visualizar",
+      titulo: "Visualizar",
+      texto:
+        "Abre o arquivo na própria página: o PDF pode ser lido e a imagem, ampliada. Quando o arquivo é de uma obra rara, de exemplar único ou de cordel, que não podem ser emprestados, a leitura digital substitui o manuseio do original; o link \"Ver no catálogo\" leva à ficha da obra." +
+        (ehAdmin ? " O botão \"Remover\" tira o arquivo do repositório." : ""),
+    },
+  ]
+}
 
 export function RepositorioPage({ arquivoInicial }: { arquivoInicial: string | null }) {
   const { arquivos, pastas, livros, perfil, getLivro, adicionarArquivo, excluirArquivo, salvarPasta, excluirPasta } =
@@ -58,6 +116,9 @@ export function RepositorioPage({ arquivoInicial }: { arquivoInicial: string | n
   const [excluindoPasta, setExcluindoPasta] = useState<PastaHistorica | null>(null)
 
   useEffect(() => setVisualizando(arquivoInicial), [arquivoInicial])
+
+  // tutorial aberto pelo "?" da barra do topo
+  useTutorialDaTela(passosDoTutorial(ehAdmin))
 
   const nomeVinculo = (v: VinculoArquivo) =>
     v.tipo === "livro" ? getLivro(v.livroId)?.titulo ?? "Obra removida" : pastas.find((p) => p.id === v.pastaId)?.nome ?? "Pasta removida"
@@ -89,16 +150,16 @@ export function RepositorioPage({ arquivoInicial }: { arquivoInicial: string | n
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <p className="max-w-2xl text-sm text-muted-foreground text-pretty">
+        <p data-tutorial="apresentacao" className="max-w-2xl text-sm text-muted-foreground text-pretty">
           Digitalizações de obras raras e de pastas com recortes históricos, para consulta sem manuseio do original.
           {ehAdmin && economia > 0 && ` A compressão já economizou ${formatBytes(economia)} de armazenamento.`}
         </p>
         {ehAdmin && (
           <div className="flex gap-2">
-            <Button variante="outline" onClick={() => setPastaEdit({ nome: "", descricao: "" })}>
+            <Button data-tutorial="nova-pasta" variante="outline" onClick={() => setPastaEdit({ nome: "", descricao: "" })}>
               <FolderPlus className="h-4 w-4" /> Nova pasta
             </Button>
-            <Button onClick={() => setModalUpload(true)}>
+            <Button data-tutorial="anexar" onClick={() => setModalUpload(true)}>
               <Upload className="h-4 w-4" /> Anexar arquivo
             </Button>
           </div>
@@ -106,7 +167,7 @@ export function RepositorioPage({ arquivoInicial }: { arquivoInicial: string | n
       </div>
 
       <Card className="grid gap-3 p-4 md:grid-cols-[1fr_auto]">
-        <div className="relative">
+        <div data-tutorial="busca" className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             className="pl-9"
@@ -116,7 +177,7 @@ export function RepositorioPage({ arquivoInicial }: { arquivoInicial: string | n
             onChange={(e) => setBusca(e.target.value)}
           />
         </div>
-        <Select aria-label="Filtrar por vínculo" value={filtroVinculo} onChange={(e) => setFiltroVinculo(e.target.value)} className="md:w-72">
+        <Select data-tutorial="filtro" aria-label="Filtrar por vínculo" value={filtroVinculo} onChange={(e) => setFiltroVinculo(e.target.value)} className="md:w-72">
           <option value="todos">Todos os arquivos</option>
           <option value="livros">Digitalizações de obras</option>
           {pastas.map((p) => (
@@ -129,7 +190,7 @@ export function RepositorioPage({ arquivoInicial }: { arquivoInicial: string | n
 
       {/* Pastas de recortes */}
       {pastas.length > 0 && (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div data-tutorial="pastas" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {pastas.map((p) => {
             const qtd = arquivos.filter((a) => a.vinculo.tipo === "pasta" && a.vinculo.pastaId === p.id).length
             return (
@@ -168,8 +229,9 @@ export function RepositorioPage({ arquivoInicial }: { arquivoInicial: string | n
 
       {/* Grade de arquivos */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {filtrados.map((a) => (
-          <Card key={a.id} className="flex flex-col overflow-hidden">
+        {filtrados.map((a, i) => (
+          // o tutorial explica o primeiro cartão da lista
+          <Card key={a.id} data-tutorial={i === 0 ? "arquivo" : undefined} className="flex flex-col overflow-hidden">
             <button
               onClick={() => setVisualizando(a.id)}
               className="flex h-40 items-center justify-center border-b border-border bg-muted/40 text-primary"
@@ -206,7 +268,12 @@ export function RepositorioPage({ arquivoInicial }: { arquivoInicial: string | n
                 </p>
               )}
               <div className="mt-auto flex gap-2 pt-2">
-                <Button variante="outline" tamanho="sm" onClick={() => setVisualizando(a.id)}>
+                <Button
+                  data-tutorial={i === 0 ? "visualizar" : undefined}
+                  variante="outline"
+                  tamanho="sm"
+                  onClick={() => setVisualizando(a.id)}
+                >
                   <Eye className="h-4 w-4" /> Visualizar
                 </Button>
                 {ehAdmin && (

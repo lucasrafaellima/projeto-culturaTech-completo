@@ -56,9 +56,9 @@ export function Button({ variante = "primary", tamanho = "md", className, type =
 // ============================================================
 // Card
 // ============================================================
-export function Card({ children, className }: { children: ReactNode; className?: string }) {
+export function Card({ children, className, ...props }: React.ComponentProps<"div">) {
   return (
-    <div className={cn("rounded-xl border border-border bg-card text-card-foreground shadow-sm", className)}>
+    <div className={cn("rounded-xl border border-border bg-card text-card-foreground shadow-sm", className)} {...props}>
       {children}
     </div>
   )
