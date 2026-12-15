@@ -1,8 +1,7 @@
 # CulturaTech — Front-end
 
 O **Portal Cultural de Arapiraca** (Biblioteca Municipal Prof. Pedro de França Reis), construído a partir do
-*Documento de Requisitos v3.2* e das *Histórias de Usuário* (US01–US27), seguindo o modelo visual e a arquitetura do
-protótipo `Atividades_IFAL/Cultura-tech/cultura-tech-portal-cultural`.
+*Documento de Requisitos v3.2* e das *Histórias de Usuário* (US01–US27).
 
 ## Como rodar
 
