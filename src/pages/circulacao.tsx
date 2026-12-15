@@ -180,8 +180,9 @@ export function CirculacaoPage() {
         <Indicador icone={<Gavel className="h-5 w-5" />} rotulo="Justificativas a julgar" valor={emAnalise.length} alerta={emAnalise.length > 0} />
       </div>
 
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div data-tutorial="abas">
+      {/* Abas, busca e botão quebram de linha quando não cabem (evita a barra de rolagem horizontal) */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div data-tutorial="abas" className="min-w-0 max-w-full">
           <Abas<Aba>
             abas={[
               { id: "emprestimos", rotulo: "Empréstimos", contador: ativos.length },
@@ -193,8 +194,8 @@ export function CirculacaoPage() {
             onChange={setAba}
           />
         </div>
-        <div className="flex gap-2">
-          <div data-tutorial="busca" className="relative flex-1 lg:w-72">
+        <div className="flex min-w-0 flex-1 basis-80 flex-wrap justify-end gap-2">
+          <div data-tutorial="busca" className="relative min-w-0 flex-1 basis-56 lg:max-w-80">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               className="pl-9"
